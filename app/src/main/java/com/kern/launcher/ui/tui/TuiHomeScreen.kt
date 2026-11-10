@@ -68,6 +68,7 @@ fun TuiHomeScreen(
     viewModel: HomeViewModel,
     onOpenSettings: () -> Unit,
     onNavigateToNotes: () -> Unit = {},
+    isActivePage: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val query by viewModel.query.collectAsState()
@@ -129,6 +130,19 @@ fun TuiHomeScreen(
             sharpCorners = true,
             onDismiss = { downloadTargetUrl = null }
         )
+    }
+
+    // Re-focus and show soft keyboard when page becomes active (e.g. swiping back to Home)
+    LaunchedEffect(isActivePage, userSettings.autoFocusKeyboard) {
+        if (isActivePage && userSettings.autoFocusKeyboard) {
+            delay(120)
+            try {
+                focusRequester.requestFocus()
+                keyboardController?.show()
+            } catch (e: Exception) {
+                // Safe catch for composition focus race conditions
+            }
+        }
     }
 
     // Safe Re-focus and show soft keyboard when screen unlocks or Activity resumes

@@ -68,15 +68,14 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(pagerState.currentPage) {
-        keyboardController?.hide()
-    }
-
     BackHandler(enabled = pagerState.currentPage == 1) {
         coroutineScope.launch {
             pagerState.animateScrollToPage(0)
         }
     }
+
+    val isHomeActive = pagerState.currentPage == 0
+    val isNotesActive = pagerState.currentPage == 1
 
     HorizontalPager(
         state = pagerState,
@@ -89,6 +88,7 @@ fun HomeScreen(
                     TuiHomeScreen(
                         viewModel = viewModel,
                         onOpenSettings = onOpenSettings,
+                        isActivePage = isHomeActive,
                         onNavigateToNotes = {
                             coroutineScope.launch {
                                 pagerState.animateScrollToPage(1)
@@ -100,6 +100,7 @@ fun HomeScreen(
                         viewModel = viewModel,
                         userSettings = userSettings,
                         query = query,
+                        isActivePage = isHomeActive,
                         onOpenSettings = onOpenSettings
                     )
                 }
@@ -109,6 +110,7 @@ fun HomeScreen(
                     viewModel = noteViewModel,
                     sharpCorners = userSettings.sharpCorners,
                     isTransparentBg = userSettings.isTransparentBg,
+                    isActivePage = isNotesActive,
                     onBack = {
                         coroutineScope.launch {
                             pagerState.animateScrollToPage(0)
@@ -126,6 +128,7 @@ private fun HomeStandardContent(
     userSettings: UserSettings,
     query: String,
     onOpenSettings: () -> Unit,
+    isActivePage: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val searchResults by viewModel.searchResults.collectAsState()
@@ -254,7 +257,8 @@ private fun HomeStandardContent(
                     onOpenSettings = onOpenSettings,
                     autoFocus = userSettings.autoFocusKeyboard,
                     sharpCorners = userSettings.sharpCorners,
-                    isTransparentBg = userSettings.isTransparentBg
+                    isTransparentBg = userSettings.isTransparentBg,
+                    isActivePage = isActivePage
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))

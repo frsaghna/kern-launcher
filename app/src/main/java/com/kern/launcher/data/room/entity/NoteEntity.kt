@@ -11,5 +11,6 @@ data class NoteEntity(
     val createdAt: Long = System.currentTimeMillis(),
     val reminderAt: Long? = null,
     val isPinned: Boolean = false,
+    val isStarred: Boolean = false,
     val isCompleted: Boolean = false
 )

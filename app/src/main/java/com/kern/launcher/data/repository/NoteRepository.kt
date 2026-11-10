@@ -15,13 +15,15 @@ class NoteRepository(private val noteDao: NoteDao) {
     suspend fun addNote(
         content: String,
         reminderAt: Long? = null,
-        isPinned: Boolean = false
+        isPinned: Boolean = false,
+        isStarred: Boolean = false
     ): Long {
         val note = NoteEntity(
             content = content.trim(),
             createdAt = System.currentTimeMillis(),
             reminderAt = reminderAt,
             isPinned = isPinned,
+            isStarred = isStarred,
             isCompleted = false
         )
         return noteDao.insertNote(note)
@@ -37,7 +39,16 @@ class NoteRepository(private val noteDao: NoteDao) {
 
     suspend fun togglePinned(id: Long) {
         val existing = noteDao.getNoteById(id) ?: return
-        noteDao.updateNote(existing.copy(isPinned = !existing.isPinned))
+        val newPinned = !existing.isPinned
+        if (newPinned) {
+            noteDao.unpinAllNotes()
+        }
+        noteDao.updateNote(existing.copy(isPinned = newPinned))
+    }
+
+    suspend fun toggleStarred(id: Long) {
+        val existing = noteDao.getNoteById(id) ?: return
+        noteDao.updateNote(existing.copy(isStarred = !existing.isStarred))
     }
 
     suspend fun toggleCompleted(id: Long) {

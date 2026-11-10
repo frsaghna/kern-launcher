@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +52,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,6 +63,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -76,12 +80,18 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.kern.launcher.data.room.entity.NoteEntity
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -93,6 +103,7 @@ fun NotePanelScreen(
     viewModel: NoteViewModel,
     sharpCorners: Boolean,
     isTransparentBg: Boolean = false,
+    isActivePage: Boolean = true,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -101,16 +112,60 @@ fun NotePanelScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     var inputText by remember { mutableStateOf("") }
     var pendingReminderAt by remember { mutableStateOf<Long?>(null) }
     var isSearchVisible by remember { mutableStateOf(false) }
+    var filterStarredOnly by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
+    val composerFocusRequester = remember { FocusRequester() }
+
+    val displayedNotes = remember(notes, filterStarredOnly) {
+        if (filterStarredOnly) notes.filter { it.isStarred } else notes
+    }
+
+    // Auto-focus composer when swiping into Notes
+    LaunchedEffect(isActivePage) {
+        if (isActivePage && !isSearchVisible) {
+            delay(120)
+            try {
+                composerFocusRequester.requestFocus()
+                keyboardController?.show()
+            } catch (_: Exception) {}
+        }
+    }
+
+    // Re-focus composer when screen unlocks while in Notes
+    DisposableEffect(lifecycleOwner, isActivePage) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && isActivePage && !isSearchVisible) {
+                coroutineScope.launch {
+                    delay(120)
+                    try {
+                        composerFocusRequester.requestFocus()
+                        keyboardController?.show()
+                    } catch (_: Exception) {}
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     LaunchedEffect(isSearchVisible) {
         if (isSearchVisible) {
             try {
                 searchFocusRequester.requestFocus()
+                keyboardController?.show()
+            } catch (_: Exception) {}
+        } else if (isActivePage) {
+            try {
+                composerFocusRequester.requestFocus()
+                keyboardController?.show()
             } catch (_: Exception) {}
         }
     }
@@ -121,9 +176,9 @@ fun NotePanelScreen(
     var showReminderPresetDialog by remember { mutableStateOf(false) }
 
     // Scroll to bottom when new note is added
-    LaunchedEffect(notes.size) {
-        if (notes.isNotEmpty()) {
-            listState.animateScrollToItem(notes.size - 1)
+    LaunchedEffect(displayedNotes.size) {
+        if (displayedNotes.isNotEmpty()) {
+            listState.animateScrollToItem(displayedNotes.size - 1)
         }
     }
 
@@ -139,10 +194,14 @@ fun NotePanelScreen(
         }
     }
 
-    // When search is open, Back key closes search first
-    BackHandler(enabled = isSearchVisible) {
-        viewModel.onSearchQueryChange("")
-        isSearchVisible = false
+    // When search is open or filtered by starred, Back key handles them first
+    BackHandler(enabled = isSearchVisible || filterStarredOnly) {
+        if (isSearchVisible) {
+            viewModel.onSearchQueryChange("")
+            isSearchVisible = false
+        } else if (filterStarredOnly) {
+            filterStarredOnly = false
+        }
     }
 
     val containerBg = if (isTransparentBg) Color.Transparent else MaterialTheme.colorScheme.background
@@ -156,23 +215,10 @@ fun NotePanelScreen(
         color = containerBg
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header
+            // Header (clean passthrough without top gradient scrim)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(
-                        if (isTransparentBg) {
-                            Modifier.background(
-                                Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color.Black.copy(alpha = 0.50f),
-                                        Color.Black.copy(alpha = 0.20f),
-                                        Color.Transparent
-                                    )
-                                )
-                            )
-                        } else Modifier
-                    )
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -191,19 +237,33 @@ fun NotePanelScreen(
                             .padding(horizontal = 4.dp)
                     ) {
                         Text(
-                            text = "NOTES",
+                            text = if (filterStarredOnly) "STARRED" else "NOTES",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 2.sp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = if (filterStarredOnly) Color(0xFFFFC107) else MaterialTheme.colorScheme.primary
                             )
                         )
                         Text(
-                            text = if (notes.isEmpty()) "Empty" else "${notes.size} note${if (notes.size > 1) "s" else ""}",
+                            text = if (filterStarredOnly) {
+                                if (displayedNotes.isEmpty()) "No starred notes"
+                                else "${displayedNotes.size} starred"
+                            } else {
+                                if (notes.isEmpty()) "Empty" else "${notes.size} note${if (notes.size > 1) "s" else ""}"
+                            },
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
                                 fontSize = 11.sp
                             )
+                        )
+                    }
+
+                    // Star filter toggle button (WhatsApp style)
+                    IconButton(onClick = { filterStarredOnly = !filterStarredOnly }) {
+                        Icon(
+                            imageVector = if (filterStarredOnly) Icons.Default.Star else Icons.Outlined.StarOutline,
+                            contentDescription = "Starred Notes",
+                            tint = if (filterStarredOnly) Color(0xFFFFC107) else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
                         )
                     }
 
@@ -274,6 +334,84 @@ fun NotePanelScreen(
                 }
             }
 
+            // Sticky Pinned Message Banner (Always at top even when scrolling)
+            val pinnedNote = notes.firstOrNull { it.isPinned }
+            AnimatedVisibility(
+                visible = pinnedNote != null && !filterStarredOnly,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                pinnedNote?.let { pinned ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                            .clip(RoundedCornerShape(cornerRadius))
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(cornerRadius)
+                            )
+                            .clickable {
+                                val targetIndex = displayedNotes.indexOfFirst { it.id == pinned.id }
+                                if (targetIndex >= 0) {
+                                    coroutineScope.launch {
+                                        listState.animateScrollToItem(targetIndex)
+                                    }
+                                }
+                            },
+                        color = if (isTransparentBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+                                else MaterialTheme.colorScheme.surface
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PushPin,
+                                contentDescription = "Pinned note",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "PINNED",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.sp,
+                                        fontSize = 9.sp
+                                    )
+                                )
+                                Text(
+                                    text = pinned.content.replace('\n', ' '),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            IconButton(
+                                onClick = { viewModel.togglePinned(pinned) },
+                                modifier = Modifier.size(24.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Unpin",
+                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Chat Message Stream
             Box(
                 modifier = Modifier
@@ -281,7 +419,7 @@ fun NotePanelScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
             ) {
-                if (notes.isEmpty()) {
+                if (displayedNotes.isEmpty()) {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -292,12 +430,18 @@ fun NotePanelScreen(
                             modifier = Modifier.padding(32.dp)
                         ) {
                             Text(
-                                text = "💬",
+                                text = if (filterStarredOnly) "⭐" else "💬",
                                 fontSize = 36.sp
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = if (searchQuery.isNotBlank()) "No notes found matching \"$searchQuery\"" else "Notes to yourself",
+                                text = if (filterStarredOnly) {
+                                    "No starred notes"
+                                } else if (searchQuery.isNotBlank()) {
+                                    "No notes found matching \"$searchQuery\""
+                                } else {
+                                    "Notes to yourself"
+                                },
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
@@ -305,7 +449,13 @@ fun NotePanelScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = if (searchQuery.isNotBlank()) "Try searching something else" else "Type a message below to jot down thoughts, links, or reminders.",
+                                text = if (filterStarredOnly) {
+                                    "Tap and hold any message and select Star."
+                                } else if (searchQuery.isNotBlank()) {
+                                    "Try searching something else"
+                                } else {
+                                    "Type a message below to jot down thoughts, links, or reminders."
+                                },
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -319,7 +469,7 @@ fun NotePanelScreen(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(notes, key = { it.id }) { note ->
+                        items(displayedNotes, key = { it.id }) { note ->
                             NoteBubble(
                                 note = note,
                                 cornerRadius = bubbleCornerRadius,
@@ -465,7 +615,9 @@ fun NotePanelScreen(
                         BasicTextField(
                             value = inputText,
                             onValueChange = { inputText = it },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .focusRequester(composerFocusRequester),
                             maxLines = 5,
                             textStyle = MaterialTheme.typography.bodyMedium.copy(
                                 color = MaterialTheme.colorScheme.onSurface
@@ -561,7 +713,32 @@ fun NotePanelScreen(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = if (note.isPinned) "Unpin Note" else "Pin to Top",
+                            text = if (note.isPinned) "Unpin Message" else "Pin to Top",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+
+                    // Option: Star / Unstar (WhatsApp style)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(cornerRadius))
+                            .combinedClickable {
+                                viewModel.toggleStarred(note)
+                                selectedNoteForOptions = null
+                            }
+                            .padding(vertical = 10.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (note.isStarred) Icons.Outlined.StarOutline else Icons.Default.Star,
+                            contentDescription = null,
+                            tint = if (note.isStarred) MaterialTheme.colorScheme.onSurface else Color(0xFFFFC107),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = if (note.isStarred) "Unstar Message" else "Star Message",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -807,6 +984,18 @@ fun NoteBubble(
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
+                    }
+
+                    // Starred indicator (WhatsApp style)
+                    if (note.isStarred) {
+                        Icon(
+                            imageVector = Icons.Default.Star,
+                            contentDescription = "Starred",
+                            tint = Color(0xFFFFC107),
+                            modifier = Modifier
+                                .padding(end = 4.dp)
+                                .size(12.dp)
+                        )
                     }
 
                     // Created Time

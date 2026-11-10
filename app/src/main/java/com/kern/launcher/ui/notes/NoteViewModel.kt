@@ -68,6 +68,12 @@ class NoteViewModel(
         }
     }
 
+    fun toggleStarred(note: NoteEntity) {
+        viewModelScope.launch {
+            noteRepository.toggleStarred(note.id)
+        }
+    }
+
     fun toggleCompleted(note: NoteEntity) {
         viewModelScope.launch {
             noteRepository.toggleCompleted(note.id)

@@ -51,6 +51,7 @@ fun CommandBar(
     autoFocus: Boolean = true,
     sharpCorners: Boolean = true,
     isTransparentBg: Boolean = false,
+    isActivePage: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -58,6 +59,19 @@ fun CommandBar(
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
     val cornerRadius = if (sharpCorners) 0.dp else 12.dp
+
+    // Re-focus and show soft keyboard when page becomes active
+    androidx.compose.runtime.LaunchedEffect(isActivePage, autoFocus) {
+        if (isActivePage && autoFocus) {
+            delay(120)
+            try {
+                focusRequester.requestFocus()
+                keyboardController?.show()
+            } catch (e: Exception) {
+                // Safe catch for focus race condition
+            }
+        }
+    }
 
     // Safe Re-focus and show soft keyboard every time screen unlocks or Activity resumes
     DisposableEffect(lifecycleOwner, autoFocus) {
