@@ -563,14 +563,13 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Swipe Left
-                    val leftAppLabel = installedApps.find { it.packageName == userSettings.swipeLeftPackage }?.label ?: if (userSettings.swipeLeftPackage.isBlank()) "None (Disabled)" else userSettings.swipeLeftPackage
+                    // Swipe Left (Notes Panel)
                     SettingToggleRow(
-                        title = "Swipe Left App: $leftAppLabel",
-                        subtitle = "Tap to choose app for left swipe gesture",
+                        title = "Swipe Left: Notes & Reminders",
+                        subtitle = "Opens chat-like notes stream & reminders panel",
                         checked = false,
                         showSwitch = false,
-                        onClick = { pickingGestureSide = "LEFT" }
+                        onClick = null
                     )
 
                     // Swipe Right

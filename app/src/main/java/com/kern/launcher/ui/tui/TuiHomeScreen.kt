@@ -66,6 +66,7 @@ import java.util.Locale
 fun TuiHomeScreen(
     viewModel: HomeViewModel,
     onOpenSettings: () -> Unit,
+    onNavigateToNotes: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val query by viewModel.query.collectAsState()
@@ -158,7 +159,7 @@ fun TuiHomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .pointerInput(userSettings.swipeLeftPackage, userSettings.swipeRightPackage) {
+                .pointerInput(userSettings.swipeRightPackage) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         var change = down
@@ -174,14 +175,9 @@ fun TuiHomeScreen(
                             change = current
                         }
 
-                        if (kotlin.math.abs(totalX) > 150f && kotlin.math.abs(totalX) > kotlin.math.abs(totalY) * 2.5f) {
-                            if (totalX < -150f && userSettings.swipeLeftPackage.isNotBlank()) {
-                                val intent = context.packageManager.getLaunchIntentForPackage(userSettings.swipeLeftPackage)
-                                if (intent != null) context.startActivity(intent)
-                            } else if (totalX > 150f && userSettings.swipeRightPackage.isNotBlank()) {
-                                val intent = context.packageManager.getLaunchIntentForPackage(userSettings.swipeRightPackage)
-                                if (intent != null) context.startActivity(intent)
-                            }
+                        if (totalX > 150f && totalX > kotlin.math.abs(totalY) * 2.5f && userSettings.swipeRightPackage.isNotBlank()) {
+                            val intent = context.packageManager.getLaunchIntentForPackage(userSettings.swipeRightPackage)
+                            if (intent != null) context.startActivity(intent)
                         }
                     }
                 }
@@ -191,7 +187,10 @@ fun TuiHomeScreen(
         ) {
             // Ultra Minimal Raw Time & Date Header (Clickable Clock & Calendar)
             if (userSettings.showClock) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = timeFormatter.format(currentDate),
                         style = MaterialTheme.typography.bodyMedium.copy(
@@ -215,6 +214,16 @@ fun TuiHomeScreen(
                             fontSize = 12.sp
                         ),
                         modifier = Modifier.clickable { IntentFactory.openCalendar(context) }
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(
+                        text = "[NOTES]",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        ),
+                        modifier = Modifier.clickable { onNavigateToNotes() }
                     )
                 }
 
