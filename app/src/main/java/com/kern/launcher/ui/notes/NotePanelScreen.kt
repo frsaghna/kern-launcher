@@ -72,6 +72,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -90,6 +92,7 @@ import java.util.Locale
 fun NotePanelScreen(
     viewModel: NoteViewModel,
     sharpCorners: Boolean,
+    isTransparentBg: Boolean = false,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -142,19 +145,34 @@ fun NotePanelScreen(
         isSearchVisible = false
     }
 
+    val containerBg = if (isTransparentBg) Color.Transparent else MaterialTheme.colorScheme.background
+
     Surface(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
-        color = MaterialTheme.colorScheme.background
+        color = containerBg
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (isTransparentBg) {
+                            Modifier.background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Black.copy(alpha = 0.50f),
+                                        Color.Black.copy(alpha = 0.20f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                        } else Modifier
+                    )
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -202,10 +220,13 @@ fun NotePanelScreen(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(cornerRadius))
-                            .background(MaterialTheme.colorScheme.surface)
+                            .background(
+                                if (isTransparentBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
+                                else MaterialTheme.colorScheme.surface
+                            )
                             .border(
                                 1.dp,
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
                                 RoundedCornerShape(cornerRadius)
                             )
                             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -302,6 +323,7 @@ fun NotePanelScreen(
                             NoteBubble(
                                 note = note,
                                 cornerRadius = bubbleCornerRadius,
+                                isTransparentBg = isTransparentBg,
                                 onLongClick = { selectedNoteForOptions = note },
                                 onClick = { selectedNoteForOptions = note },
                                 onReminderClick = { showReminderPickerForNote = note }
@@ -314,138 +336,185 @@ fun NotePanelScreen(
                 }
             }
 
-            // Pending Reminder indicator above composer
-            AnimatedVisibility(
-                visible = pendingReminderAt != null,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
+            // Bottom Area (Pending Reminder indicator + Composer) with subtle gradient backdrop
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (isTransparentBg) {
+                            Modifier.background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.Black.copy(alpha = 0.25f),
+                                        Color.Black.copy(alpha = 0.55f)
+                                    )
+                                )
+                            )
+                        } else Modifier
+                    )
             ) {
-                pendingReminderAt?.let { remTime ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(RoundedCornerShape(cornerRadius))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.NotificationsActive,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Reminder: ${formatReminderTime(remTime)}",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(
-                            onClick = { pendingReminderAt = null },
-                            modifier = Modifier.size(20.dp)
+                // Pending Reminder indicator above composer
+                AnimatedVisibility(
+                    visible = pendingReminderAt != null,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    pendingReminderAt?.let { remTime ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                .clip(RoundedCornerShape(cornerRadius))
+                                .background(
+                                    if (isTransparentBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.82f)
+                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                                )
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                    RoundedCornerShape(cornerRadius)
+                                )
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Remove reminder",
+                                imageVector = Icons.Default.NotificationsActive,
+                                contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Reminder: ${formatReminderTime(remTime)}",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = { pendingReminderAt = null },
+                                modifier = Modifier.size(20.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Remove reminder",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            // Bottom Chat Composer
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Reminder Trigger Button
-                IconButton(
-                    onClick = { showReminderPresetDialog = true },
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (pendingReminderAt != null) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                            else MaterialTheme.colorScheme.surface
-                        )
-                ) {
-                    Icon(
-                        imageVector = if (pendingReminderAt != null) Icons.Default.NotificationsActive else Icons.Default.AccessTime,
-                        contentDescription = "Set Reminder",
-                        tint = if (pendingReminderAt != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                // Text Input Box
+                // Bottom Chat Composer
                 Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(cornerRadius))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-                            RoundedCornerShape(cornerRadius)
-                        )
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    BasicTextField(
-                        value = inputText,
-                        onValueChange = { inputText = it },
-                        modifier = Modifier.weight(1f),
-                        maxLines = 5,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        decorationBox = { innerTextField ->
-                            if (inputText.isEmpty()) {
-                                Text(
-                                    text = "Type a note to self...",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
-                                    )
-                                )
-                            }
-                            innerTextField()
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                // Send Button
-                IconButton(
-                    onClick = { onSendNote() },
-                    enabled = inputText.isNotBlank(),
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (inputText.isNotBlank()) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surface
+                    // Reminder Trigger Button
+                    IconButton(
+                        onClick = { showReminderPresetDialog = true },
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (pendingReminderAt != null) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                                else if (isTransparentBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.70f)
+                                else MaterialTheme.colorScheme.surface
+                            )
+                            .border(
+                                1.dp,
+                                if (pendingReminderAt != null) MaterialTheme.colorScheme.primary
+                                else if (isTransparentBg) MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                CircleShape
+                            )
+                    ) {
+                        Icon(
+                            imageVector = if (pendingReminderAt != null) Icons.Default.NotificationsActive else Icons.Default.AccessTime,
+                            contentDescription = "Set Reminder",
+                            tint = if (pendingReminderAt != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            modifier = Modifier.size(20.dp)
                         )
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Send,
-                        contentDescription = "Save Note",
-                        tint = if (inputText.isNotBlank()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-                        modifier = Modifier.size(18.dp)
-                    )
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    // Text Input Box
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(cornerRadius))
+                            .background(
+                                if (isTransparentBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.70f)
+                                else MaterialTheme.colorScheme.surface
+                            )
+                            .border(
+                                1.dp,
+                                if (isTransparentBg) MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                                RoundedCornerShape(cornerRadius)
+                            )
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BasicTextField(
+                            value = inputText,
+                            onValueChange = { inputText = it },
+                            modifier = Modifier.weight(1f),
+                            maxLines = 5,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurface
+                            ),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            decorationBox = { innerTextField ->
+                                if (inputText.isEmpty()) {
+                                    Text(
+                                        text = "Type a note to self...",
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                                        )
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    // Send Button
+                    IconButton(
+                        onClick = { onSendNote() },
+                        enabled = inputText.isNotBlank(),
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (inputText.isNotBlank()) MaterialTheme.colorScheme.primary
+                                else if (isTransparentBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.70f)
+                                else MaterialTheme.colorScheme.surface
+                            )
+                            .border(
+                                1.dp,
+                                if (inputText.isNotBlank()) MaterialTheme.colorScheme.primary
+                                else if (isTransparentBg) MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                CircleShape
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = "Save Note",
+                            tint = if (inputText.isNotBlank()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
@@ -615,6 +684,7 @@ fun NotePanelScreen(
 fun NoteBubble(
     note: NoteEntity,
     cornerRadius: androidx.compose.ui.unit.Dp,
+    isTransparentBg: Boolean = false,
     onLongClick: () -> Unit,
     onClick: () -> Unit,
     onReminderClick: () -> Unit,
@@ -623,26 +693,39 @@ fun NoteBubble(
     val isPinned = note.isPinned
     val hasReminder = note.reminderAt != null
 
+    val bubbleBg = if (isTransparentBg) {
+        if (isPinned) MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+        else MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)
+    } else {
+        if (isPinned) MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
+        else MaterialTheme.colorScheme.surface
+    }
+
+    val bubbleBorderColor = if (isPinned) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+    } else {
+        if (isTransparentBg) MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+        else MaterialTheme.colorScheme.outline.copy(alpha = 0.20f)
+    }
+
     Box(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.CenterEnd
     ) {
         Surface(
             modifier = Modifier
-                .widthIn(min = 120.dp, max = 320.dp)
+                .widthIn(min = 80.dp, max = 310.dp)
                 .clip(RoundedCornerShape(cornerRadius))
                 .border(
                     width = if (isPinned) 1.5.dp else 1.dp,
-                    color = if (isPinned) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                    color = bubbleBorderColor,
                     shape = RoundedCornerShape(cornerRadius)
                 )
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick
                 ),
-            color = if (isPinned) MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
-                    else MaterialTheme.colorScheme.surface
+            color = bubbleBg
         ) {
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 // Pin label if pinned
@@ -671,21 +754,20 @@ fun NoteBubble(
                 }
 
                 // Note Body Text
-                SelectionContainer {
-                    Text(
-                        text = note.content,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                            lineHeight = 20.sp
-                        )
+                Text(
+                    text = note.content,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        lineHeight = 20.sp
                     )
-                }
+                )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 // Bottom Meta: Reminder badge + Created timestamp
+                // Align to End without fillMaxWidth() to allow natural auto-sizing!
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.align(Alignment.End),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -696,8 +778,14 @@ fun NoteBubble(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(
-                                    if (isOverdue) MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
-                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                                    if (isOverdue) MaterialTheme.colorScheme.error.copy(alpha = 0.22f)
+                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                )
+                                .border(
+                                    0.5.dp,
+                                    if (isOverdue) MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                                    RoundedCornerShape(4.dp)
                                 )
                                 .combinedClickable { onReminderClick() }
                                 .padding(horizontal = 6.dp, vertical = 2.dp)

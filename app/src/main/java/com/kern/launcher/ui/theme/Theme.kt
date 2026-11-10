@@ -154,10 +154,13 @@ fun KernTheme(
             if (userSettings.isTransparentBg) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
                 window.setBackgroundDrawableResource(android.R.color.transparent)
+                window.decorView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
                 window.navigationBarColor = android.graphics.Color.TRANSPARENT
             } else {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+                window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(colorScheme.background.toArgb()))
+                window.decorView.setBackgroundColor(colorScheme.background.toArgb())
                 window.statusBarColor = colorScheme.background.toArgb()
                 window.navigationBarColor = colorScheme.background.toArgb()
             }

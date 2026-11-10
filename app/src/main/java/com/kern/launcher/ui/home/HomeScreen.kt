@@ -108,6 +108,7 @@ fun HomeScreen(
                 NotePanelScreen(
                     viewModel = noteViewModel,
                     sharpCorners = userSettings.sharpCorners,
+                    isTransparentBg = userSettings.isTransparentBg,
                     onBack = {
                         coroutineScope.launch {
                             pagerState.animateScrollToPage(0)

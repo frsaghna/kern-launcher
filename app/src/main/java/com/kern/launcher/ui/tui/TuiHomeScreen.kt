@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -151,9 +152,11 @@ fun TuiHomeScreen(
         }
     }
 
+    val containerBg = if (userSettings.isTransparentBg) Color.Transparent else MaterialTheme.colorScheme.background
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = containerBg
     ) { paddingValues ->
         Column(
             modifier = Modifier
