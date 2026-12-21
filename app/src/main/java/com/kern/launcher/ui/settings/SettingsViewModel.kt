@@ -7,6 +7,7 @@ import com.kern.launcher.data.repository.AppRepository
 import com.kern.launcher.data.repository.CommandHistoryRepository
 import com.kern.launcher.data.repository.HiddenAppItem
 import com.kern.launcher.data.repository.HiddenAppRepository
+import com.kern.launcher.data.repository.LegacyNotesRepository
 import com.kern.launcher.model.AppInfo
 import com.kern.launcher.model.UserSettings
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,7 +19,8 @@ class SettingsViewModel(
     private val settingsDataStore: SettingsDataStore,
     private val historyRepository: CommandHistoryRepository,
     private val hiddenAppRepository: HiddenAppRepository,
-    private val appRepository: AppRepository
+    private val appRepository: AppRepository,
+    private val legacyNotesRepository: LegacyNotesRepository? = null
 ) : ViewModel() {
 
     val userSettings: StateFlow<UserSettings> = settingsDataStore.userSettings
@@ -125,6 +127,13 @@ class SettingsViewModel(
     fun unhideApp(packageName: String) = viewModelScope.launch {
         hiddenAppRepository.unhideApp(packageName)
     }
+
+    val legacyNoteCount: StateFlow<Int> =
+        (legacyNotesRepository?.observeCount() ?: kotlinx.coroutines.flow.flowOf(0))
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    suspend fun legacyNotesExportText(): String =
+        legacyNotesRepository?.exportText() ?: ""
 
     fun clearHistory() = viewModelScope.launch {
         historyRepository.clearHistory()

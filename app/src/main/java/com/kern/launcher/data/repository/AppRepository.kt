@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.kern.launcher.data.room.dao.AppIndexDao
 import com.kern.launcher.data.room.dao.AppUsageDao
 import com.kern.launcher.data.room.entity.AppUsageEntity
 import com.kern.launcher.model.AppInfo
@@ -24,7 +25,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 class AppRepository(
     private val context: Context,
-    private val appUsageDao: AppUsageDao
+    private val appUsageDao: AppUsageDao,
+    @Suppress("unused") private val appIndexDao: AppIndexDao? = null
 ) {
 
     private val iconCache = ConcurrentHashMap<String, ImageBitmap>()

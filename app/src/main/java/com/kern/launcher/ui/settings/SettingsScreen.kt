@@ -56,6 +56,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -563,13 +567,14 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Swipe Left (Notes Panel)
+                    // Swipe Left
+                    val leftAppLabel = installedApps.find { it.packageName == userSettings.swipeLeftPackage }?.label ?: if (userSettings.swipeLeftPackage.isBlank()) "None (Disabled)" else userSettings.swipeLeftPackage
                     SettingToggleRow(
-                        title = "Swipe Left: Notes & Reminders",
-                        subtitle = "Opens chat-like notes stream & reminders panel",
+                        title = "Swipe Left App: $leftAppLabel",
+                        subtitle = "Tap to choose app for left swipe gesture",
                         checked = false,
                         showSwitch = false,
-                        onClick = null
+                        onClick = { pickingGestureSide = "LEFT" }
                     )
 
                     // Swipe Right
@@ -582,6 +587,16 @@ fun SettingsScreen(
                         onClick = { pickingGestureSide = "RIGHT" }
                     )
                 }
+            }
+
+            val legacyNoteCount by viewModel.legacyNoteCount.collectAsState()
+            if (legacyNoteCount > 0) {
+                Spacer(modifier = Modifier.height(12.dp))
+                LegacyNotesExportCard(
+                    noteCount = legacyNoteCount,
+                    cardCorner = cardCorner,
+                    exportText = { viewModel.legacyNotesExportText() }
+                )
             }
 
             Spacer(modifier = Modifier.height(140.dp))
@@ -829,5 +844,72 @@ fun ThemeChip(
                 fontSize = 11.sp
             )
         )
+    }
+}
+
+@Composable
+fun LegacyNotesExportCard(
+    noteCount: Int,
+    cardCorner: androidx.compose.ui.unit.Dp,
+    exportText: suspend () -> String
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val saveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val text = exportText()
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(text.toByteArray(Charsets.UTF_8))
+                }
+            }
+        }
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(cardCorner)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Legacy Notes ($noteCount)",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Notes from Kern 1.0.3 were preserved during the v5 upgrade. Export them as text; the notes feature itself is gone.",
+                style = MaterialTheme.typography.labelSmall.copy(color = KernTextSecondary, fontSize = 12.sp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            val text = exportText()
+                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "Kern legacy notes")
+                                putExtra(Intent.EXTRA_TEXT, text)
+                            }
+                            context.startActivity(Intent.createChooser(sendIntent, "Export legacy notes"))
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    shape = RoundedCornerShape(cardCorner)
+                ) {
+                    Text("SHARE EXPORT", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+                Button(
+                    onClick = { saveLauncher.launch("kern-legacy-notes.txt") },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    shape = RoundedCornerShape(cardCorner)
+                ) {
+                    Text("SAVE TO FILE", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
+        }
     }
 }

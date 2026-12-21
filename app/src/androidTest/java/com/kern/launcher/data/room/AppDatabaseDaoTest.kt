@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.kern.launcher.data.room.dao.AliasDao
+import com.kern.launcher.data.room.dao.AppIndexDao
+import com.kern.launcher.data.room.dao.LegacyNoteDao
 import com.kern.launcher.data.room.dao.AppUsageDao
 import com.kern.launcher.data.room.dao.CommandHistoryDao
 import com.kern.launcher.data.room.dao.HiddenAppDao
-import com.kern.launcher.data.room.entity.AliasEntity
+import com.kern.launcher.data.room.entity.AppIndexEntity
+import com.kern.launcher.data.room.entity.LegacyNoteEntity
 import com.kern.launcher.data.room.entity.AppUsageEntity
 import com.kern.launcher.data.room.entity.CommandHistoryEntity
 import com.kern.launcher.data.room.entity.HiddenAppEntity
@@ -27,7 +29,8 @@ import java.io.IOException
 class AppDatabaseDaoTest {
 
     private lateinit var db: AppDatabase
-    private lateinit var aliasDao: AliasDao
+    private lateinit var legacyNoteDao: LegacyNoteDao
+    private lateinit var appIndexDao: AppIndexDao
     private lateinit var appUsageDao: AppUsageDao
     private lateinit var commandHistoryDao: CommandHistoryDao
     private lateinit var hiddenAppDao: HiddenAppDao
@@ -38,7 +41,8 @@ class AppDatabaseDaoTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        aliasDao = db.aliasDao()
+        legacyNoteDao = db.legacyNoteDao()
+        appIndexDao = db.appIndexDao()
         appUsageDao = db.appUsageDao()
         commandHistoryDao = db.commandHistoryDao()
         hiddenAppDao = db.hiddenAppDao()
@@ -51,19 +55,31 @@ class AppDatabaseDaoTest {
     }
 
     @Test
-    fun testAliasDaoRoundTrip() = runBlocking {
-        val alias = AliasEntity(alias = "yt", targetCommandOrPackage = "com.google.android.youtube")
-        aliasDao.insertOrUpdate(alias)
+    fun testLegacyNoteDaoRoundTrip() = runBlocking {
+        assertEquals(0, legacyNoteDao.observeCount().first())
+        assertEquals(0, legacyNoteDao.getAll().size)
+    }
 
-        val retrieved = aliasDao.getAlias("yt")
-        assertNotNull(retrieved)
-        assertEquals("com.google.android.youtube", retrieved?.targetCommandOrPackage)
-
-        val all = aliasDao.getAllAliases().first()
+    @Test
+    fun testAppIndexDaoRoundTrip() = runBlocking {
+        appIndexDao.upsertAll(
+            listOf(
+                AppIndexEntity(
+                    packageName = "com.example.app",
+                    activityName = "com.example.app.MainActivity",
+                    label = "Example",
+                    lowercaseLabel = "example",
+                    versionCode = 42L,
+                    lastUpdateTime = 1000L,
+                    updatedAt = 2000L
+                )
+            )
+        )
+        val all = appIndexDao.getAll()
         assertEquals(1, all.size)
-
-        aliasDao.delete(alias)
-        assertNull(aliasDao.getAlias("yt"))
+        assertEquals("example", all.first().lowercaseLabel)
+        appIndexDao.deleteByPackages(listOf("com.example.app"))
+        assertEquals(0, appIndexDao.getAll().size)
     }
 
     @Test

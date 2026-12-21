@@ -13,7 +13,6 @@ class UserSettingsTest {
 
         // Theme and Visual defaults
         assertTrue("isDarkMode default should be true", settings.isDarkMode)
-        assertTrue("isOledBlack default should be true", settings.isOledBlack)
         assertEquals("OLEDBLACK", settings.themePalette)
         assertEquals("#0D1117", settings.customBgColor)
         assertEquals("#58A6FF", settings.customAccentColor)

@@ -2,7 +2,6 @@ package com.kern.launcher.model
 
 data class UserSettings(
     val isDarkMode: Boolean = true,
-    val isOledBlack: Boolean = true,
     val themePalette: String = "OLEDBLACK", // OLEDBLACK, VS_CODE_DARK, OLED_MONOCHROME, DRACULA, MONOKAI, ONE_DARK, TOKYO_NIGHT, GRUVBOX, NORD, CYBERPUNK, CUSTOM
     val customBgColor: String = "#0D1117",
     val customAccentColor: String = "#58A6FF",

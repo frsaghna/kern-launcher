@@ -1,6 +1,5 @@
 package com.kern.launcher.ui.home
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,24 +13,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import com.kern.launcher.model.UserSettings
 import com.kern.launcher.ui.components.ClockView
@@ -40,85 +34,34 @@ import com.kern.launcher.ui.components.DateView
 import com.kern.launcher.ui.components.DownloadDialog
 import com.kern.launcher.ui.components.HelpDialog
 import com.kern.launcher.ui.components.HiddenAppsDialog
-import com.kern.launcher.ui.notes.NotePanelScreen
-import com.kern.launcher.ui.notes.NoteViewModel
 import com.kern.launcher.ui.search.SearchResultList
 import com.kern.launcher.ui.tui.TuiHomeScreen
-import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
-    noteViewModel: NoteViewModel,
     onOpenSettings: () -> Unit,
-    targetPage: Int? = null,
-    onPageHandled: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
-    val coroutineScope = rememberCoroutineScope()
     val userSettings by viewModel.userSettings.collectAsState()
     val query by viewModel.query.collectAsState()
-    val keyboardController = LocalSoftwareKeyboardController.current
 
-    LaunchedEffect(targetPage) {
-        if (targetPage != null) {
-            pagerState.animateScrollToPage(targetPage)
-            onPageHandled()
-        }
-    }
-
-    BackHandler(enabled = pagerState.currentPage == 1) {
-        coroutineScope.launch {
-            pagerState.animateScrollToPage(0)
-        }
-    }
-
-    val isHomeActive = pagerState.currentPage == 0
-    val isNotesActive = pagerState.currentPage == 1
-
-    HorizontalPager(
-        state = pagerState,
-        modifier = modifier.fillMaxSize(),
-        userScrollEnabled = true
-    ) { page ->
-        when (page) {
-            0 -> {
-                if (userSettings.tuiViewMode) {
-                    TuiHomeScreen(
-                        viewModel = viewModel,
-                        onOpenSettings = onOpenSettings,
-                        isActivePage = isHomeActive,
-                        onNavigateToNotes = {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(1)
-                            }
-                        }
-                    )
-                } else {
-                    HomeStandardContent(
-                        viewModel = viewModel,
-                        userSettings = userSettings,
-                        query = query,
-                        isActivePage = isHomeActive,
-                        onOpenSettings = onOpenSettings
-                    )
-                }
-            }
-            1 -> {
-                NotePanelScreen(
-                    viewModel = noteViewModel,
-                    sharpCorners = userSettings.sharpCorners,
-                    isTransparentBg = userSettings.isTransparentBg,
-                    isActivePage = isNotesActive,
-                    onBack = {
-                        coroutineScope.launch {
-                            pagerState.animateScrollToPage(0)
-                        }
-                    }
-                )
-            }
-        }
+    if (userSettings.tuiViewMode) {
+        TuiHomeScreen(
+            viewModel = viewModel,
+            onOpenSettings = onOpenSettings,
+            isActivePage = true,
+            modifier = modifier
+        )
+    } else {
+        HomeStandardContent(
+            viewModel = viewModel,
+            userSettings = userSettings,
+            query = query,
+            isActivePage = true,
+            onOpenSettings = onOpenSettings,
+            modifier = modifier
+        )
     }
 }
 
@@ -172,8 +115,8 @@ private fun HomeStandardContent(
         else -> Alignment.Start
     }
 
-    val gestureModifier = if (userSettings.swipeRightPackage.isNotBlank()) {
-        Modifier.pointerInput(userSettings.swipeRightPackage) {
+    val gestureModifier = if (userSettings.swipeLeftPackage.isNotBlank() || userSettings.swipeRightPackage.isNotBlank()) {
+        Modifier.pointerInput(userSettings.swipeLeftPackage, userSettings.swipeRightPackage) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 var change = down
@@ -191,9 +134,12 @@ private fun HomeStandardContent(
                     change = current
                 }
 
-                if (!isEdgeTouch && totalX > 150f && totalX > kotlin.math.abs(totalY) * 2.5f) {
-                    val intent = context.packageManager.getLaunchIntentForPackage(userSettings.swipeRightPackage)
-                    if (intent != null) context.startActivity(intent)
+                if (!isEdgeTouch && kotlin.math.abs(totalX) > 150f && kotlin.math.abs(totalX) > kotlin.math.abs(totalY) * 2.5f) {
+                    val targetPackage = if (totalX > 0) userSettings.swipeRightPackage else userSettings.swipeLeftPackage
+                    if (targetPackage.isNotBlank()) {
+                        val intent = context.packageManager.getLaunchIntentForPackage(targetPackage)
+                        if (intent != null) context.startActivity(intent)
+                    }
                 }
             }
         }

@@ -6,7 +6,6 @@ enum class SearchResultType {
     APP,
     BUILTIN_COMMAND,
     CALCULATOR_RESULT,
-    ALIAS,
     HISTORY
 }
 

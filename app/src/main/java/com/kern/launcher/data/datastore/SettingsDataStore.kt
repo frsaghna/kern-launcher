@@ -24,7 +24,6 @@ class SettingsDataStore(private val context: Context) {
 
     private object Keys {
         val DARK_MODE = booleanPreferencesKey("is_dark_mode")
-        val OLED_BLACK = booleanPreferencesKey("is_oled_black")
         val THEME_PALETTE = stringPreferencesKey("theme_palette")
         val CUSTOM_BG_COLOR = stringPreferencesKey("custom_bg_color")
         val CUSTOM_ACCENT_COLOR = stringPreferencesKey("custom_accent_color")
@@ -52,7 +51,6 @@ class SettingsDataStore(private val context: Context) {
     val userSettings: Flow<UserSettings> = context.dataStore.data.map { prefs ->
         UserSettings(
             isDarkMode = prefs[Keys.DARK_MODE] ?: true,
-            isOledBlack = prefs[Keys.OLED_BLACK] ?: true,
             themePalette = prefs[Keys.THEME_PALETTE] ?: "OLEDBLACK",
             customBgColor = prefs[Keys.CUSTOM_BG_COLOR] ?: "#0D1117",
             customAccentColor = prefs[Keys.CUSTOM_ACCENT_COLOR] ?: "#58A6FF",
@@ -80,10 +78,6 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setDarkMode(enabled: Boolean) {
         context.dataStore.edit { prefs -> prefs[Keys.DARK_MODE] = enabled }
-    }
-
-    suspend fun setOledBlack(enabled: Boolean) {
-        context.dataStore.edit { prefs -> prefs[Keys.OLED_BLACK] = enabled }
     }
 
     suspend fun setThemePalette(palette: String) {
