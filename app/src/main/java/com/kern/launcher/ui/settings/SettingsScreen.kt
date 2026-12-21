@@ -117,6 +117,7 @@ fun SettingsScreen(
             title = if (isLeft) "Select Swipe Left Shortcut App" else "Select Swipe Right Shortcut App",
             apps = installedApps,
             sharpCorners = userSettings.sharpCorners,
+            iconLoader = viewModel.iconLoader,
             onAppSelected = { pkg ->
                 if (isLeft) viewModel.setSwipeLeftPackage(pkg)
                 else viewModel.setSwipeRightPackage(pkg)

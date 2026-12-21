@@ -92,6 +92,10 @@ class HomeViewModel(
         }
     }
 
+    /** Lazy per-row icon loader; UI only calls it when icons are enabled. */
+    val iconLoader: suspend (String, Long) -> androidx.compose.ui.graphics.ImageBitmap? =
+        { packageName, versionCode -> appRepository.loadIcon(packageName, versionCode) }
+
     fun onQueryChange(newQuery: String) {
         _query.value = newQuery
         _selectedIndex.value = 0

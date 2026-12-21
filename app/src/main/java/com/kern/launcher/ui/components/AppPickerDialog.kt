@@ -47,6 +47,7 @@ fun AppPickerDialog(
     title: String,
     apps: List<AppInfo>,
     sharpCorners: Boolean,
+    iconLoader: (suspend (String, Long) -> androidx.compose.ui.graphics.ImageBitmap?)? = null,
     onAppSelected: (String) -> Unit,
     onClear: () -> Unit = {},
     onDismiss: () -> Unit
@@ -131,7 +132,8 @@ fun AppPickerDialog(
                                     iconVersionCode = app.versionCode,
                                     actionCommand = Command.AppLaunch(app)
                                 ),
-                                sharpCorners = sharpCorners
+                                sharpCorners = sharpCorners,
+                                iconLoader = iconLoader
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(

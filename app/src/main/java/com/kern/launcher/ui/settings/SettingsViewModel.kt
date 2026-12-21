@@ -32,6 +32,9 @@ class SettingsViewModel(
     val installedApps: StateFlow<List<AppInfo>> = appRepository.getInstalledAppsFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val iconLoader: suspend (String, Long) -> androidx.compose.ui.graphics.ImageBitmap? =
+        { packageName, versionCode -> appRepository.loadIcon(packageName, versionCode) }
+
     fun toggleDarkMode(enabled: Boolean) = viewModelScope.launch {
         settingsDataStore.setDarkMode(enabled)
     }

@@ -1,0 +1,23 @@
+# Kern v5 curated baseline profile.
+# NOTE: hand-curated from the startup path, not yet device-generated.
+# Regenerate with a Baseline Profile Gradle plugin / Macrobenchmark run
+# on a real device before release; see RELEASE_RUNBOOK / final report.
+HSPLcom/kern/launcher/KernApplication;-><init>()V
+HSPLcom/kern/launcher/MainActivity;-><init>()V
+HSPLcom/kern/launcher/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/kern/launcher/ui/ViewModelFactory;-><init>(Landroid/content/Context;)V
+HSPLcom/kern/launcher/ui/home/HomeViewModel;-><init>(Lcom/kern/launcher/data/repository/AppRepository;Lcom/kern/launcher/data/repository/CommandHistoryRepository;Lcom/kern/launcher/data/repository/HiddenAppRepository;Lcom/kern/launcher/data/datastore/SettingsDataStore;Landroid/content/Context;)V
+HSPLcom/kern/launcher/data/repository/AppRepository;-><init>(Landroid/content/Context;Lcom/kern/launcher/data/room/dao/AppUsageDao;Lcom/kern/launcher/data/room/dao/AppIndexDao;)V
+HSPLcom/kern/launcher/data/datastore/SettingsDataStore;-><init>(Landroid/content/Context;)V
+HSPLcom/kern/launcher/search/engine/SearchEngine;-><init>()V
+HSPLcom/kern/launcher/command/CommandRegistry;-><clinit>()V
+Lcom/kern/launcher/KernApplication;
+Lcom/kern/launcher/MainActivity;
+Lcom/kern/launcher/ui/home/HomeScreenKt;
+Lcom/kern/launcher/ui/components/CommandBarKt;
+Lcom/kern/launcher/ui/components/ClockViewKt;
+Lcom/kern/launcher/ui/search/SearchResultListKt;
+Lcom/kern/launcher/ui/search/SearchResultItemKt;
+Lcom/kern/launcher/ui/theme/ThemeKt;
+Lcom/kern/launcher/model/UserSettings;
+Lcom/kern/launcher/model/AppInfo;

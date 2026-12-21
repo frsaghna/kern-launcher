@@ -202,6 +202,7 @@ private fun HomeStandardContent(
                         alignmentOption = userSettings.appListAlignment,
                         fontSizeOption = userSettings.appListFontSize,
                         showOutlines = userSettings.showAppListOutlines,
+                        iconLoader = if (userSettings.showAppIcons) viewModel.iconLoader else null,
                         onResultSelected = { result ->
                             viewModel.executeResult(
                                 result = result,
