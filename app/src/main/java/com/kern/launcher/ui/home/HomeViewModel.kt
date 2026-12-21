@@ -63,7 +63,7 @@ class HomeViewModel(
         userSettings
     ) { queryText, appsList, hiddenList, settings ->
         val hiddenPkgs = hiddenList.map { it.packageName }.toSet()
-        searchEngine.search(queryText, appsList, hiddenPkgs, aiProvider = settings.aiProvider)
+        searchEngine.search(queryText, appsList, hiddenPkgs)
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -72,14 +72,7 @@ class HomeViewModel(
         viewModelScope.launch {
             searchResults.collect { results ->
                 val currentQuery = _query.value.trim().lowercase()
-                val builtinKeywords = listOf(
-                    "pref", "conf", "set", "help", "?",
-                    "hidden", "info", "hide", "unhide",
-                    "ai", "log", "timer", "dl",
-                    "g", "yt", "spot",
-                    "ps", "gh", "wiki",
-                    "r", "x", "map"
-                )
+                val builtinKeywords = com.kern.launcher.command.CommandRegistry.allKeywords
 
                 // Check if current query is a prefix of any built-in command keyword
                 val isBuiltinPrefix = builtinKeywords.any { keyword ->

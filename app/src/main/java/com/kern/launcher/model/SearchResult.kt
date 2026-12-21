@@ -1,7 +1,5 @@
 package com.kern.launcher.model
 
-import androidx.compose.ui.graphics.ImageBitmap
-
 enum class SearchResultType {
     APP,
     BUILTIN_COMMAND,
@@ -14,7 +12,9 @@ data class SearchResult(
     val type: SearchResultType,
     val title: String,
     val subtitle: String,
-    val iconBitmap: ImageBitmap? = null,
+    /** Set for app rows; the icon itself loads lazily in the row. */
+    val iconPackage: String? = null,
+    val iconVersionCode: Long = 0L,
     val actionCommand: Command,
     val score: Double = 0.0
 )

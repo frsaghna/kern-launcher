@@ -6,7 +6,7 @@ object SearchRanker {
 
     fun calculateScore(app: AppInfo, query: String): Double {
         val q = query.trim().lowercase()
-        val label = app.label.lowercase()
+        val label = app.lowercaseLabel
 
         if (q.isEmpty()) {
             val usageBonus = app.usageCount * 10.0

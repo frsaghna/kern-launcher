@@ -16,7 +16,6 @@ data class UserSettings(
     val autoFocusKeyboard: Boolean = true,
     val swipeLeftPackage: String = "",
     val swipeRightPackage: String = "",
-    val aiProvider: String = "CHATGPT", // CHATGPT, GEMINI, PERPLEXITY, CLAUDE
     val clockAlignment: String = "LEFT", // LEFT, CENTER, RIGHT
     val appListAlignment: String = "LEFT", // LEFT, CENTER, RIGHT
     val clockFontSize: String = "MEDIUM", // SMALL, MEDIUM, LARGE

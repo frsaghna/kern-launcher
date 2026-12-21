@@ -1,5 +1,6 @@
 package com.kern.launcher.command.parser
 
+import com.kern.launcher.command.CommandRegistry
 import com.kern.launcher.model.Command
 
 object CommandParser {
@@ -10,25 +11,18 @@ object CommandParser {
 
         val tokenized = InputTokenizer.tokenize(trimmed)
 
+        CommandRegistry.providerByKeyword(tokenized.keyword)?.let { provider ->
+            return Command.ProviderSearch(provider.id, tokenized.args)
+        }
+
         return when (tokenized.keyword) {
             "help", "?" -> Command.Help
             "hidden" -> Command.ShowHiddenApps
-            "ai" -> Command.AiSearch(prompt = tokenized.args)
             "dl" -> Command.MediaDownload(url = tokenized.args)
-            "log" -> Command.LazyLogsAdd(rawText = tokenized.args)
-            "map" -> Command.GoogleMaps(tokenized.args)
-            "yt" -> Command.YoutubeSearch(tokenized.args)
-            "spot" -> Command.SpotifySearch(tokenized.args)
-            "ps" -> Command.PlayStoreSearch(tokenized.args)
-            "gh" -> Command.GithubSearch(tokenized.args)
-            "wiki" -> Command.WikipediaSearch(tokenized.args)
-            "r" -> Command.RedditSearch(tokenized.args)
-            "x" -> Command.TwitterSearch(tokenized.args)
-            "g" -> Command.GoogleSearch(tokenized.args)
-            "timer" -> {
-                val seconds = parseDurationSeconds(tokenized.args)
-                Command.Timer(durationSeconds = seconds, rawInput = tokenized.args)
-            }
+            "timer" -> Command.Timer(
+                durationSeconds = parseDurationSeconds(tokenized.args),
+                rawInput = tokenized.args
+            )
             "pref", "conf" -> Command.OpenSettings
             else -> {
                 if (trimmed.contains("://")) {
@@ -40,7 +34,7 @@ object CommandParser {
         }
     }
 
-    private fun parseDurationSeconds(arg: String): Int {
+    fun parseDurationSeconds(arg: String): Int {
         val clean = arg.lowercase().trim()
         if (clean.isEmpty()) return 60
 

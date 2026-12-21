@@ -28,7 +28,6 @@ class UserSettingsTest {
         assertTrue("autoFocusKeyboard default should be true", settings.autoFocusKeyboard)
         assertEquals("", settings.swipeLeftPackage)
         assertEquals("", settings.swipeRightPackage)
-        assertEquals("CHATGPT", settings.aiProvider)
 
         // Clock and Date defaults
         assertTrue("showClock default should be true", settings.showClock)

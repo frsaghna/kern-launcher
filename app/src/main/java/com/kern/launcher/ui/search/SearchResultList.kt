@@ -19,6 +19,7 @@ fun SearchResultList(
     alignmentOption: String = "LEFT",
     fontSizeOption: String = "MEDIUM",
     showOutlines: Boolean = true,
+    iconLoader: (suspend (String, Long) -> androidx.compose.ui.graphics.ImageBitmap?)? = null,
     onResultSelected: (SearchResult) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -41,6 +42,7 @@ fun SearchResultList(
                 alignmentOption = alignmentOption,
                 fontSizeOption = fontSizeOption,
                 showOutlines = showOutlines,
+                iconLoader = iconLoader,
                 onClick = { onResultSelected(result) }
             )
         }

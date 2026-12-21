@@ -1,12 +1,12 @@
 package com.kern.launcher.model
 
-import androidx.compose.ui.graphics.ImageBitmap
-
 data class AppInfo(
     val packageName: String,
     val activityName: String,
     val label: String,
+    /** Precomputed at index time so ranking never lowercases per keystroke. */
+    val lowercaseLabel: String = label.lowercase(),
+    val versionCode: Long = 0L,
     val usageCount: Int = 0,
-    val lastUsedTime: Long = 0L,
-    val iconBitmap: ImageBitmap? = null
+    val lastUsedTime: Long = 0L
 )

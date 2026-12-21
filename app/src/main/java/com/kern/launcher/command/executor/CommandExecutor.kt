@@ -1,9 +1,10 @@
 package com.kern.launcher.command.executor
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.provider.AlarmClock
 import android.widget.Toast
+import com.kern.launcher.command.CommandRegistry
 import com.kern.launcher.data.repository.AppRepository
 import com.kern.launcher.data.repository.CommandHistoryRepository
 import com.kern.launcher.data.repository.HiddenAppRepository
@@ -20,7 +21,7 @@ class CommandExecutor(
         command: Command,
         onOpenSettings: () -> Unit = {},
         onOpenHelp: () -> Unit = {},
-        onOpenHiddenApps: () -> Unit = {},
+        onOpenHiddenApps: () -> Unit = {}
     ): Boolean {
         return try {
             when (command) {
@@ -41,6 +42,18 @@ class CommandExecutor(
                         false
                     }
                 }
+                is Command.ProviderSearch -> {
+                    val provider = CommandRegistry.providerById(command.providerId)
+                    if (provider == null) {
+                        false
+                    } else {
+                        context.startActivity(IntentFactory.createProviderIntent(context, provider, command.query))
+                        historyRepository.recordCommand(
+                            if (command.query.isNotBlank()) "${provider.keyword} ${command.query}" else provider.keyword
+                        )
+                        true
+                    }
+                }
                 is Command.SystemSettingsPage -> {
                     try {
                         context.startActivity(IntentFactory.createSystemSettingsPageIntent(context, command.action))
@@ -48,21 +61,6 @@ class CommandExecutor(
                         true
                     } catch (e: Exception) {
                         Toast.makeText(context, "Could not open settings page '${command.pageTitle}'", Toast.LENGTH_SHORT).show()
-                        false
-                    }
-                }
-                is Command.AiSearch -> {
-                    context.startActivity(IntentFactory.createAiSearchIntent(context, command.prompt, command.provider))
-                    historyRepository.recordCommand(if (command.prompt.isNotBlank()) "ai ${command.prompt}" else "ai")
-                    true
-                }
-                is Command.LazyLogsAdd -> {
-                    try {
-                        context.startActivity(IntentFactory.createLazyLogsIntent(context, command.rawText))
-                        historyRepository.recordCommand(if (command.rawText.isNotBlank()) "log ${command.rawText}" else "log")
-                        true
-                    } catch (e: Exception) {
-                        Toast.makeText(context, "LazyLogs app is not installed to handle deep link", Toast.LENGTH_SHORT).show()
                         false
                     }
                 }
@@ -76,99 +74,24 @@ class CommandExecutor(
                         false
                     }
                 }
-                is Command.GoogleSearch -> {
-                    context.startActivity(IntentFactory.createGoogleSearchIntent(context, command.query))
-                    historyRepository.recordCommand(if (command.query.isNotBlank()) "g ${command.query}" else "g")
-                    true
-                }
-                is Command.GoogleMaps -> {
-                    context.startActivity(IntentFactory.createGoogleMapsIntent(context, command.query))
-                    historyRepository.recordCommand(if (command.query.isNotBlank()) "map ${command.query}" else "map")
-                    true
-                }
-                is Command.YoutubeSearch -> {
-                    context.startActivity(IntentFactory.createYoutubeSearchIntent(context, command.query))
-                    historyRepository.recordCommand(if (command.query.isNotBlank()) "yt ${command.query}" else "yt")
-                    true
-                }
-                is Command.SpotifySearch -> {
-                    context.startActivity(IntentFactory.createSpotifySearchIntent(context, command.query))
-                    historyRepository.recordCommand(if (command.query.isNotBlank()) "spot ${command.query}" else "spot")
-                    true
-                }
-                is Command.PlayStoreSearch -> {
-                    context.startActivity(IntentFactory.createPlayStoreSearchIntent(context, command.query))
-                    historyRepository.recordCommand(if (command.query.isNotBlank()) "ps ${command.query}" else "ps")
-                    true
-                }
-                is Command.GithubSearch -> {
-                    context.startActivity(IntentFactory.createGithubSearchIntent(context, command.query))
-                    historyRepository.recordCommand(if (command.query.isNotBlank()) "gh ${command.query}" else "gh")
-                    true
-                }
-                is Command.WikipediaSearch -> {
-                    context.startActivity(IntentFactory.createWikipediaSearchIntent(context, command.query))
-                    historyRepository.recordCommand(if (command.query.isNotBlank()) "wiki ${command.query}" else "wiki")
-                    true
-                }
-                is Command.RedditSearch -> {
-                    context.startActivity(IntentFactory.createRedditSearchIntent(context, command.query))
-                    historyRepository.recordCommand(if (command.query.isNotBlank()) "r ${command.query}" else "r")
-                    true
-                }
-                is Command.TwitterSearch -> {
-                    context.startActivity(IntentFactory.createTwitterSearchIntent(context, command.query))
-                    historyRepository.recordCommand(if (command.query.isNotBlank()) "x ${command.query}" else "x")
-                    true
-                }
-                is Command.Timer -> {
-                    var started = false
-
-                    // 1. Try standard AlarmClock.ACTION_SET_TIMER
-                    try {
-                        val timerIntent = IntentFactory.createTimerIntent(command.durationSeconds, command.rawInput)
-                        context.startActivity(timerIntent)
-                        Toast.makeText(context, "Timer set for ${command.rawInput}", Toast.LENGTH_SHORT).show()
-                        historyRepository.recordCommand("timer ${command.rawInput}")
-                        started = true
-                    } catch (e1: Exception) {
-                        // 2. Try explicit package timer intents
-                        val clockPackages = listOf(
-                            "com.sec.android.app.clockpackage",
-                            "com.google.android.deskclock",
-                            "com.android.deskclock"
-                        )
-                        for (pkg in clockPackages) {
-                            try {
-                                val pkgTimerIntent = IntentFactory.createTimerIntent(command.durationSeconds, command.rawInput).apply {
-                                    setPackage(pkg)
-                                }
-                                if (pkgTimerIntent.resolveActivity(context.packageManager) != null) {
-                                    context.startActivity(pkgTimerIntent)
-                                    Toast.makeText(context, "Timer set for ${command.rawInput}", Toast.LENGTH_SHORT).show()
-                                    historyRepository.recordCommand("timer ${command.rawInput}")
-                                    started = true
-                                    break
-                                }
-                            } catch (e: Exception) {
-                                // ignore
-                            }
-                        }
-
-                        // 3. Fallback: Launch Clock app directly via IntentFactory.openClock
-                        if (!started) {
-                            try {
-                                IntentFactory.openClock(context)
-                                Toast.makeText(context, "Opened Clock app (${command.rawInput})", Toast.LENGTH_SHORT).show()
-                                historyRepository.recordCommand("timer ${command.rawInput}")
-                                started = true
-                            } catch (e3: Exception) {
-                                Toast.makeText(context, "Could not launch Clock app", Toast.LENGTH_SHORT).show()
-                            }
-                        }
+                is Command.MediaDownload -> {
+                    if (command.url.isBlank()) {
+                        Toast.makeText(context, "Usage: dl <link>", Toast.LENGTH_SHORT).show()
+                        false
+                    } else {
+                        context.startActivity(IntentFactory.createDownloadIntent(context, command.url))
+                        historyRepository.recordCommand("dl ${command.url}")
+                        true
                     }
-                    started
                 }
+                is Command.Calculator -> {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Kern calculator", command.result))
+                    Toast.makeText(context, "Copied ${command.result}", Toast.LENGTH_SHORT).show()
+                    historyRepository.recordCommand(command.expression)
+                    true
+                }
+                is Command.Timer -> executeTimer(command)
                 is Command.AppInfoSettings -> {
                     try {
                         context.startActivity(IntentFactory.createAppInfoIntent(command.packageName))
@@ -203,27 +126,60 @@ class CommandExecutor(
                     onOpenHelp()
                     true
                 }
-                is Command.MediaDownload -> {
-                    if (command.url.isBlank()) {
-                        Toast.makeText(context, "Usage: dl <link>", Toast.LENGTH_SHORT).show()
-                        false
-                    } else {
-                        context.startActivity(IntentFactory.createDownloadIntent(context, command.url))
-                        historyRepository.recordCommand("dl ${command.url}")
-                        true
-                    }
-                }
                 is Command.Unknown -> {
                     if (command.rawQuery.isNotBlank()) {
-                        context.startActivity(IntentFactory.createGoogleSearchIntent(context, command.rawQuery))
+                        val google = CommandRegistry.providerById("google")!!
+                        context.startActivity(IntentFactory.createProviderIntent(context, google, command.rawQuery))
                         historyRepository.recordCommand(command.rawQuery)
                         true
-                    } else false
+                    } else {
+                        false
+                    }
                 }
             }
         } catch (e: Exception) {
             e.printStackTrace()
             Toast.makeText(context, "Failed to execute command: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            false
+        }
+    }
+
+    private suspend fun executeTimer(command: Command.Timer): Boolean {
+        try {
+            context.startActivity(IntentFactory.createTimerIntent(command.durationSeconds, command.rawInput))
+            Toast.makeText(context, "Timer set for ${command.rawInput}", Toast.LENGTH_SHORT).show()
+            historyRepository.recordCommand("timer ${command.rawInput}")
+            return true
+        } catch (e: Exception) {
+            // fall through to explicit clock packages
+        }
+        val clockPackages = listOf(
+            "com.sec.android.app.clockpackage",
+            "com.google.android.deskclock",
+            "com.android.deskclock"
+        )
+        for (pkg in clockPackages) {
+            try {
+                val intent = IntentFactory.createTimerIntent(command.durationSeconds, command.rawInput).apply {
+                    setPackage(pkg)
+                }
+                if (intent.resolveActivity(context.packageManager) != null) {
+                    context.startActivity(intent)
+                    Toast.makeText(context, "Timer set for ${command.rawInput}", Toast.LENGTH_SHORT).show()
+                    historyRepository.recordCommand("timer ${command.rawInput}")
+                    return true
+                }
+            } catch (e: Exception) {
+                // try next package
+            }
+        }
+        return try {
+            IntentFactory.openClock(context)
+            Toast.makeText(context, "Opened Clock app (${command.rawInput})", Toast.LENGTH_SHORT).show()
+            historyRepository.recordCommand("timer ${command.rawInput}")
+            true
+        } catch (e: Exception) {
+            Toast.makeText(context, "Could not launch Clock app", Toast.LENGTH_SHORT).show()
             false
         }
     }

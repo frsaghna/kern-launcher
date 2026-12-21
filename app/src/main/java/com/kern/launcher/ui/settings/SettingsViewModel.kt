@@ -84,10 +84,6 @@ class SettingsViewModel(
         settingsDataStore.setSwipeRightPackage(packageName)
     }
 
-    fun setAiProvider(provider: String) = viewModelScope.launch {
-        settingsDataStore.setAiProvider(provider)
-    }
-
     fun setClockAlignment(alignment: String) = viewModelScope.launch {
         settingsDataStore.setClockAlignment(alignment)
     }

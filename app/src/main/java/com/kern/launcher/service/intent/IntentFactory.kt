@@ -122,48 +122,41 @@ object IntentFactory {
         }
     }
 
-    fun createGoogleSearchIntent(context: Context, query: String): Intent {
-        if (query.isNotBlank()) {
-            val googleSearchIntent = Intent(Intent.ACTION_WEB_SEARCH).apply {
+    /**
+     * One generic intent builder for every registry provider.
+     * Blank query launches the app (or its home page); a query opens
+     * the provider's search URL, except Google which uses the system
+     * web-search intent when available.
+     */
+    fun createProviderIntent(
+        context: Context,
+        provider: com.kern.launcher.command.CommandRegistry.SearchProvider,
+        query: String
+    ): Intent {
+        if (query.isBlank()) {
+            return launchAppOrWeb(context, provider.packages, provider.homeUrl)
+        }
+        if (provider.id == "google") {
+            val packaged = Intent(Intent.ACTION_WEB_SEARCH).apply {
                 putExtra(SearchManager.QUERY, query)
                 setPackage("com.google.android.googlequicksearchbox")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            if (googleSearchIntent.resolveActivity(context.packageManager) != null) {
-                return googleSearchIntent
-            }
-
-            val genericSearchIntent = Intent(Intent.ACTION_WEB_SEARCH).apply {
+            if (packaged.resolveActivity(context.packageManager) != null) return packaged
+            val generic = Intent(Intent.ACTION_WEB_SEARCH).apply {
                 putExtra(SearchManager.QUERY, query)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            if (genericSearchIntent.resolveActivity(context.packageManager) != null) {
-                return genericSearchIntent
-            }
-
-            val uri = Uri.parse("https://www.google.com/search?q=${Uri.encode(query)}")
-            return Intent(Intent.ACTION_VIEW, uri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        } else {
-            return launchAppOrWeb(context, listOf("com.google.android.googlequicksearchbox"), "https://www.google.com")
+            if (generic.resolveActivity(context.packageManager) != null) return generic
+            return Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://www.google.com/search?q=${Uri.encode(query)}")
+            ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         }
-    }
-
-    fun createAiSearchIntent(context: Context, prompt: String, provider: String = "CHATGPT"): Intent {
-        val (packages, searchUrl, homeUrl) = when (provider.uppercase()) {
-            "GEMINI" -> Triple(listOf("com.google.android.apps.bard"), "https://gemini.google.com/prompt?q=${Uri.encode(prompt)}", "https://gemini.google.com")
-            "PERPLEXITY" -> Triple(listOf("ai.perplexity.app"), "https://www.perplexity.ai/search?q=${Uri.encode(prompt)}", "https://www.perplexity.ai")
-            "CLAUDE" -> Triple(listOf("com.anthropic.claude"), "https://claude.ai/new?q=${Uri.encode(prompt)}", "https://claude.ai")
-            else -> Triple(listOf("com.openai.chatgpt"), "https://chatgpt.com/?q=${Uri.encode(prompt)}", "https://chatgpt.com")
-        }
-
-        return if (prompt.isNotBlank()) {
-            Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        } else {
-            launchAppOrWeb(context, packages, homeUrl)
+        val template = provider.searchUrlTemplate ?: provider.homeUrl
+        return Intent(Intent.ACTION_VIEW, Uri.parse(template.replace("%s", Uri.encode(query)))).apply {
+            provider.searchPackage?.let { setPackage(it) }
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
     }
 
@@ -171,106 +164,6 @@ object IntentFactory {
         val uri = Uri.parse(uriString)
         return Intent(Intent.ACTION_VIEW, uri).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-    }
-
-    fun createLazyLogsIntent(context: Context, rawText: String): Intent {
-        return if (rawText.isNotBlank()) {
-            val uriString = "lazylogs://add?text=${Uri.encode(rawText)}"
-            Intent(Intent.ACTION_VIEW, Uri.parse(uriString)).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        } else {
-            launchAppOrWeb(context, listOf("com.lazylogs.app", "com.example.lazylogs"), "lazylogs://home")
-        }
-    }
-
-    fun createGoogleMapsIntent(context: Context, query: String): Intent {
-        return if (query.isNotBlank()) {
-            val uri = Uri.parse("geo:0,0?q=${Uri.encode(query)}")
-            Intent(Intent.ACTION_VIEW, uri).apply {
-                setPackage("com.google.android.apps.maps")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        } else {
-            launchAppOrWeb(context, listOf("com.google.android.apps.maps"), "https://maps.google.com")
-        }
-    }
-
-    fun createYoutubeSearchIntent(context: Context, query: String): Intent {
-        return if (query.isNotBlank()) {
-            val uri = Uri.parse("https://www.youtube.com/results?search_query=${Uri.encode(query)}")
-            Intent(Intent.ACTION_VIEW, uri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        } else {
-            launchAppOrWeb(context, listOf("com.google.android.youtube"), "https://www.youtube.com")
-        }
-    }
-
-    fun createSpotifySearchIntent(context: Context, query: String): Intent {
-        return if (query.isNotBlank()) {
-            val uri = Uri.parse("https://open.spotify.com/search/${Uri.encode(query)}")
-            Intent(Intent.ACTION_VIEW, uri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        } else {
-            launchAppOrWeb(context, listOf("com.spotify.music", "com.spotify.tv.android"), "https://open.spotify.com")
-        }
-    }
-
-    fun createPlayStoreSearchIntent(context: Context, query: String): Intent {
-        return if (query.isNotBlank()) {
-            val uri = Uri.parse("market://search?q=${Uri.encode(query)}")
-            Intent(Intent.ACTION_VIEW, uri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        } else {
-            launchAppOrWeb(context, listOf("com.android.vending"), "https://play.google.com")
-        }
-    }
-
-    fun createGithubSearchIntent(context: Context, query: String): Intent {
-        return if (query.isNotBlank()) {
-            val uri = Uri.parse("https://github.com/search?q=${Uri.encode(query)}")
-            Intent(Intent.ACTION_VIEW, uri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        } else {
-            launchAppOrWeb(context, listOf("com.github.android"), "https://github.com")
-        }
-    }
-
-    fun createWikipediaSearchIntent(context: Context, query: String): Intent {
-        return if (query.isNotBlank()) {
-            val uri = Uri.parse("https://en.wikipedia.org/wiki/Special:Search?search=${Uri.encode(query)}")
-            Intent(Intent.ACTION_VIEW, uri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        } else {
-            launchAppOrWeb(context, listOf("org.wikipedia"), "https://en.wikipedia.org")
-        }
-    }
-
-    fun createRedditSearchIntent(context: Context, query: String): Intent {
-        return if (query.isNotBlank()) {
-            val uri = Uri.parse("https://www.reddit.com/search/?q=${Uri.encode(query)}")
-            Intent(Intent.ACTION_VIEW, uri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        } else {
-            launchAppOrWeb(context, listOf("com.reddit.frontpage"), "https://www.reddit.com")
-        }
-    }
-
-    fun createTwitterSearchIntent(context: Context, query: String): Intent {
-        return if (query.isNotBlank()) {
-            val uri = Uri.parse("https://twitter.com/search?q=${Uri.encode(query)}")
-            Intent(Intent.ACTION_VIEW, uri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        } else {
-            launchAppOrWeb(context, listOf("com.twitter.android", "com.twitter.android.lite"), "https://x.com")
         }
     }
 

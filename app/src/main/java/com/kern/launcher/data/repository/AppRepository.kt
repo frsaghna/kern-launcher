@@ -5,10 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.drawable.Drawable
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import com.kern.launcher.data.room.dao.AppIndexDao
 import com.kern.launcher.data.room.dao.AppUsageDao
 import com.kern.launcher.data.room.entity.AppUsageEntity
@@ -21,15 +17,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
 
 class AppRepository(
     private val context: Context,
     private val appUsageDao: AppUsageDao,
     @Suppress("unused") private val appIndexDao: AppIndexDao? = null
 ) {
-
-    private val iconCache = ConcurrentHashMap<String, ImageBitmap>()
 
     fun getInstalledAppsFlow(): Flow<List<AppInfo>> {
         return appUsageDao.getAllAppUsages().combine(scanAppsFlow()) { usages, scannedApps ->
@@ -56,11 +49,6 @@ class AppRepository(
 
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
-                // Invalidate cached icon for modified/removed package
-                val changedPackage = intent?.data?.schemeSpecificPart
-                if (changedPackage != null) {
-                    iconCache.remove(changedPackage)
-                }
                 // When package added, removed, or changed -> re-scan apps off the main thread
                 launch(Dispatchers.IO) {
                     trySend(scanApps())
@@ -92,46 +80,18 @@ class AppRepository(
         val intent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
         }
-
-        val resolveInfos = packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
-        return resolveInfos.mapNotNull { resolveInfo ->
+        // Dedupe by package BEFORE loading labels; icons never load here.
+        val seen = HashSet<String>()
+        return packageManager.queryIntentActivities(intent, 0).mapNotNull { resolveInfo ->
             val packageName = resolveInfo.activityInfo.packageName
-            if (packageName.isBlank()) return@mapNotNull null
-
-            val activityName = resolveInfo.activityInfo.name
+            if (packageName.isBlank() || !seen.add(packageName)) return@mapNotNull null
             val label = resolveInfo.loadLabel(packageManager).toString()
-
-            val iconBitmap = iconCache[packageName] ?: run {
-                try {
-                    val drawableIcon = resolveInfo.loadIcon(packageManager)
-                    val bitmap = drawableIcon?.toImageBitmap(96)
-                    if (bitmap != null) {
-                        iconCache[packageName] = bitmap
-                    }
-                    bitmap
-                } catch (e: Exception) {
-                    null
-                }
-            }
-
             AppInfo(
                 packageName = packageName,
-                activityName = activityName,
+                activityName = resolveInfo.activityInfo.name,
                 label = label,
-                iconBitmap = iconBitmap
+                lowercaseLabel = label.lowercase()
             )
-        }.distinctBy { it.packageName }
-    }
-
-    private fun Drawable.toImageBitmap(size: Int = 96): ImageBitmap? {
-        return try {
-            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-            val canvas = android.graphics.Canvas(bitmap)
-            setBounds(0, 0, size, size)
-            draw(canvas)
-            bitmap.asImageBitmap()
-        } catch (e: Exception) {
-            null
         }
     }
 

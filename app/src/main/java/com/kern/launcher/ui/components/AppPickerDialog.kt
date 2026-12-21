@@ -127,7 +127,8 @@ fun AppPickerDialog(
                                     type = SearchResultType.APP,
                                     title = app.label,
                                     subtitle = "",
-                                    iconBitmap = app.iconBitmap,
+                                    iconPackage = app.packageName,
+                                    iconVersionCode = app.versionCode,
                                     actionCommand = Command.AppLaunch(app)
                                 ),
                                 sharpCorners = sharpCorners

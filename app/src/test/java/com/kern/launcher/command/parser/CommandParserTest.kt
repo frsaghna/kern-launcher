@@ -17,52 +17,61 @@ class CommandParserTest {
         assertTrue(CommandParser.parse("tui") is Command.Unknown)
 
         val ai = CommandParser.parse("ai summarize this text")
-        assertTrue(ai is Command.AiSearch)
-        assertEquals("summarize this text", (ai as Command.AiSearch).prompt)
+        assertTrue(ai is Command.ProviderSearch)
+        assertEquals("ai", (ai as Command.ProviderSearch).providerId)
+        assertEquals("summarize this text", ai.query)
 
         val dl = CommandParser.parse("dl https://youtu.be/dQw4w9WgXcQ")
         assertTrue(dl is Command.MediaDownload)
         assertEquals("https://youtu.be/dQw4w9WgXcQ", (dl as Command.MediaDownload).url)
 
-        val log = CommandParser.parse("log buy groceries")
-        assertTrue(log is Command.LazyLogsAdd)
-        assertEquals("buy groceries", (log as Command.LazyLogsAdd).rawText)
+        // log/LazyLogs special case was removed in v5
+        assertTrue(CommandParser.parse("log buy groceries") is Command.Unknown)
 
         val map = CommandParser.parse("map central park")
-        assertTrue(map is Command.GoogleMaps)
-        assertEquals("central park", (map as Command.GoogleMaps).query)
+        assertTrue(map is Command.ProviderSearch)
+        assertEquals("central park", (map as Command.ProviderSearch).query)
+        assertEquals("maps", (map as Command.ProviderSearch).providerId)
 
         val yt = CommandParser.parse("yt lofi hip hop")
-        assertTrue(yt is Command.YoutubeSearch)
-        assertEquals("lofi hip hop", (yt as Command.YoutubeSearch).query)
+        assertTrue(yt is Command.ProviderSearch)
+        assertEquals("lofi hip hop", (yt as Command.ProviderSearch).query)
+        assertEquals("youtube", (yt as Command.ProviderSearch).providerId)
 
         val spot = CommandParser.parse("spot daft punk")
-        assertTrue(spot is Command.SpotifySearch)
-        assertEquals("daft punk", (spot as Command.SpotifySearch).query)
+        assertTrue(spot is Command.ProviderSearch)
+        assertEquals("daft punk", (spot as Command.ProviderSearch).query)
+        assertEquals("spotify", (spot as Command.ProviderSearch).providerId)
 
         val ps = CommandParser.parse("ps termux")
-        assertTrue(ps is Command.PlayStoreSearch)
-        assertEquals("termux", (ps as Command.PlayStoreSearch).query)
+        assertTrue(ps is Command.ProviderSearch)
+        assertEquals("termux", (ps as Command.ProviderSearch).query)
+        assertEquals("playstore", (ps as Command.ProviderSearch).providerId)
 
         val gh = CommandParser.parse("gh torvalds")
-        assertTrue(gh is Command.GithubSearch)
-        assertEquals("torvalds", (gh as Command.GithubSearch).query)
+        assertTrue(gh is Command.ProviderSearch)
+        assertEquals("torvalds", (gh as Command.ProviderSearch).query)
+        assertEquals("github", (gh as Command.ProviderSearch).providerId)
 
         val wiki = CommandParser.parse("wiki rust language")
-        assertTrue(wiki is Command.WikipediaSearch)
-        assertEquals("rust language", (wiki as Command.WikipediaSearch).query)
+        assertTrue(wiki is Command.ProviderSearch)
+        assertEquals("rust language", (wiki as Command.ProviderSearch).query)
+        assertEquals("wikipedia", (wiki as Command.ProviderSearch).providerId)
 
         val r = CommandParser.parse("r androiddev")
-        assertTrue(r is Command.RedditSearch)
-        assertEquals("androiddev", (r as Command.RedditSearch).query)
+        assertTrue(r is Command.ProviderSearch)
+        assertEquals("androiddev", (r as Command.ProviderSearch).query)
+        assertEquals("reddit", (r as Command.ProviderSearch).providerId)
 
         val x = CommandParser.parse("x kotlin")
-        assertTrue(x is Command.TwitterSearch)
-        assertEquals("kotlin", (x as Command.TwitterSearch).query)
+        assertTrue(x is Command.ProviderSearch)
+        assertEquals("kotlin", (x as Command.ProviderSearch).query)
+        assertEquals("twitter", (x as Command.ProviderSearch).providerId)
 
         val g = CommandParser.parse("g google query")
-        assertTrue(g is Command.GoogleSearch)
-        assertEquals("google query", (g as Command.GoogleSearch).query)
+        assertTrue(g is Command.ProviderSearch)
+        assertEquals("google query", (g as Command.ProviderSearch).query)
+        assertEquals("google", (g as Command.ProviderSearch).providerId)
 
         val timer1 = CommandParser.parse("timer 5m")
         assertTrue(timer1 is Command.Timer)
@@ -87,20 +96,17 @@ class CommandParserTest {
     @Test
     fun testCommandsWithMissingArguments() {
         val ai = CommandParser.parse("ai")
-        assertTrue(ai is Command.AiSearch)
-        assertEquals("", (ai as Command.AiSearch).prompt)
+        assertTrue(ai is Command.ProviderSearch)
+        assertEquals("", (ai as Command.ProviderSearch).query)
 
         val dl = CommandParser.parse("dl")
         assertTrue(dl is Command.MediaDownload)
         assertEquals("", (dl as Command.MediaDownload).url)
 
-        val log = CommandParser.parse("log")
-        assertTrue(log is Command.LazyLogsAdd)
-        assertEquals("", (log as Command.LazyLogsAdd).rawText)
-
         val g = CommandParser.parse("g")
-        assertTrue(g is Command.GoogleSearch)
-        assertEquals("", (g as Command.GoogleSearch).query)
+        assertTrue(g is Command.ProviderSearch)
+        assertEquals("", (g as Command.ProviderSearch).query)
+        assertEquals("google", (g as Command.ProviderSearch).providerId)
 
         val timer = CommandParser.parse("timer")
         assertTrue(timer is Command.Timer)
@@ -118,8 +124,9 @@ class CommandParserTest {
     fun testCommandWithTrailingWhitespace() {
         assertTrue(CommandParser.parse("help   \t  ") is Command.Help)
         val g = CommandParser.parse("g    test query   ")
-        assertTrue(g is Command.GoogleSearch)
-        assertEquals("test query", (g as Command.GoogleSearch).query)
+        assertTrue(g is Command.ProviderSearch)
+        assertEquals("test query", (g as Command.ProviderSearch).query)
+        assertEquals("google", (g as Command.ProviderSearch).providerId)
     }
 
     @Test

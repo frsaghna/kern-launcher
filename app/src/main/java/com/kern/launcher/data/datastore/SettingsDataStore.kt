@@ -38,7 +38,6 @@ class SettingsDataStore(private val context: Context) {
         val AUTO_FOCUS_KEYBOARD = booleanPreferencesKey("auto_focus_keyboard")
         val SWIPE_LEFT_PKG = stringPreferencesKey("swipe_left_pkg")
         val SWIPE_RIGHT_PKG = stringPreferencesKey("swipe_right_pkg")
-        val AI_PROVIDER = stringPreferencesKey("ai_provider")
         val CLOCK_ALIGNMENT = stringPreferencesKey("clock_alignment")
         val APP_LIST_ALIGNMENT = stringPreferencesKey("app_list_alignment")
         val CLOCK_FONT_SIZE = stringPreferencesKey("clock_font_size")
@@ -64,7 +63,6 @@ class SettingsDataStore(private val context: Context) {
             autoFocusKeyboard = prefs[Keys.AUTO_FOCUS_KEYBOARD] ?: true,
             swipeLeftPackage = prefs[Keys.SWIPE_LEFT_PKG] ?: "",
             swipeRightPackage = prefs[Keys.SWIPE_RIGHT_PKG] ?: "",
-            aiProvider = prefs[Keys.AI_PROVIDER] ?: "CHATGPT",
             clockAlignment = prefs[Keys.CLOCK_ALIGNMENT] ?: "LEFT",
             appListAlignment = prefs[Keys.APP_LIST_ALIGNMENT] ?: "LEFT",
             clockFontSize = prefs[Keys.CLOCK_FONT_SIZE] ?: "MEDIUM",
@@ -141,10 +139,6 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setSwipeRightPackage(packageName: String) {
         context.dataStore.edit { prefs -> prefs[Keys.SWIPE_RIGHT_PKG] = packageName }
-    }
-
-    suspend fun setAiProvider(provider: String) {
-        context.dataStore.edit { prefs -> prefs[Keys.AI_PROVIDER] = provider }
     }
 
     suspend fun setClockAlignment(alignment: String) {

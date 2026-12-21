@@ -15,19 +15,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Help
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +56,7 @@ fun SearchResultItem(
     alignmentOption: String = "LEFT",
     fontSizeOption: String = "MEDIUM",
     showOutlines: Boolean = true,
+    iconLoader: (suspend (String, Long) -> androidx.compose.ui.graphics.ImageBitmap?)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -100,7 +103,7 @@ fun SearchResultItem(
     ) {
         // Render Icon / Badge (if enabled)
         if (showAppIcons) {
-            SearchResultIcon(result = result, sharpCorners = sharpCorners)
+            SearchResultIcon(result = result, sharpCorners = sharpCorners, iconLoader = iconLoader)
             Spacer(modifier = Modifier.width(12.dp))
         }
 
@@ -132,45 +135,69 @@ fun SearchResultItem(
 }
 
 @Composable
-fun SearchResultIcon(result: SearchResult, sharpCorners: Boolean) {
+fun SearchResultIcon(
+    result: SearchResult,
+    sharpCorners: Boolean,
+    iconLoader: (suspend (packageName: String, versionCode: Long) -> androidx.compose.ui.graphics.ImageBitmap?)? = null
+) {
     val cornerRadius = if (sharpCorners) 0.dp else 6.dp
-    val iconBitmap = result.iconBitmap
+
+    // App icons load lazily, only for rows actually composed on screen.
+    val iconBitmap by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+        initialValue = null,
+        result.iconPackage,
+        result.iconVersionCode,
+        iconLoader
+    ) {
+        val pkg = result.iconPackage
+        value = if (pkg != null && iconLoader != null) {
+            iconLoader(pkg, result.iconVersionCode)
+        } else {
+            null
+        }
+    }
 
     if (iconBitmap != null) {
         Image(
-            bitmap = iconBitmap,
+            bitmap = iconBitmap as androidx.compose.ui.graphics.ImageBitmap,
             contentDescription = result.title,
             modifier = Modifier
                 .size(32.dp)
                 .clip(RoundedCornerShape(cornerRadius))
         )
-    } else {
-        val (iconVector, iconColor) = when (result.actionCommand) {
-            is Command.Help -> Icons.AutoMirrored.Filled.Help to MaterialTheme.colorScheme.primary
-            is Command.GoogleMaps -> Icons.Default.Map to KernGreen
-            is Command.YoutubeSearch -> Icons.Default.VideoLibrary to KernYellow
-            is Command.Timer -> Icons.Default.Timer to MaterialTheme.colorScheme.primary
-            is Command.MediaDownload -> Icons.Default.Download to MaterialTheme.colorScheme.primary
-            is Command.OpenSettings -> Icons.Default.Settings to MaterialTheme.colorScheme.primary
-            else -> when (result.type) {
-                SearchResultType.HISTORY -> Icons.Default.History to KernTextMuted
-                else -> Icons.Default.Search to KernTextSecondary
-            }
-        }
+        return
+    }
 
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(if (sharpCorners) RoundedCornerShape(0.dp) else CircleShape)
-                .background(iconColor.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = iconVector,
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(18.dp)
-            )
+    val (iconVector, iconColor) = when (val command = result.actionCommand) {
+        is Command.Help -> Icons.Default.Info to MaterialTheme.colorScheme.primary
+        is Command.ProviderSearch -> when (command.providerId) {
+            "maps" -> Icons.Default.Place to KernGreen
+            "youtube" -> Icons.Default.PlayArrow to KernYellow
+            "ai" -> Icons.Default.Star to MaterialTheme.colorScheme.primary
+            else -> Icons.Default.Search to KernTextSecondary
         }
+        is Command.Timer -> Icons.Default.DateRange to MaterialTheme.colorScheme.primary
+        is Command.MediaDownload -> Icons.Default.Share to MaterialTheme.colorScheme.primary
+        is Command.OpenSettings -> Icons.Default.Settings to MaterialTheme.colorScheme.primary
+        is Command.Calculator -> Icons.Default.Done to KernGreen
+        else -> when (result.type) {
+            SearchResultType.HISTORY -> Icons.Default.Refresh to KernTextMuted
+            else -> Icons.Default.Search to KernTextSecondary
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(if (sharpCorners) RoundedCornerShape(0.dp) else CircleShape)
+            .background(iconColor.copy(alpha = 0.15f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = iconVector,
+            contentDescription = null,
+            tint = iconColor,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }

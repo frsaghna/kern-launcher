@@ -27,8 +27,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.kern.launcher.command.CommandRegistry
 import com.kern.launcher.ui.theme.KernTextSecondary
 
+/**
+ * Help manual generated from CommandRegistry, so it can never drift
+ * from the commands the parser actually accepts.
+ */
 @Composable
 fun HelpDialog(
     sharpCorners: Boolean,
@@ -49,11 +54,9 @@ fun HelpDialog(
                     .padding(20.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "KERN MANUAL v1.0.3",
+                        text = "KERN MANUAL",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -70,55 +73,22 @@ fun HelpDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = "LAUNCHER CONFIGURATION & SYSTEM:",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                CommandRegistry.specs.groupBy { it.section }.forEach { (section, specs) ->
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "$section:",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     )
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                HelpItem("pref / conf", "Open launcher preferences (configure themes, fonts, clock, & gestures)")
-                HelpItem("? / help", "Display this help manual")
-                HelpItem("set <query>", "Search 25+ Android System Settings (e.g. set wifi, set battery, set dns)")
-                HelpItem("info <app>", "Open system settings page for an app")
-                HelpItem("hide <app>", "Hide app from launcher search results")
-                HelpItem("unhide <app>", "Restore hidden app back to search results")
-                HelpItem("hidden", "View and manage all hidden applications")
+                    Spacer(modifier = Modifier.height(6.dp))
+                    specs.forEach { spec ->
+                        HelpItem(spec.usage, spec.description)
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = "SEARCH & DEEP LINK COMMANDS:",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                HelpItem("ai <prompt>", "Ask AI provider (e.g. ai explain relativity)")
-                HelpItem("dl <link>", "Send link to downloader app (YTDLnis / NewPipe / Cobalt)")
-                HelpItem("map <location>", "Search location or directions on Google Maps")
-                HelpItem("timer <duration>", "Set countdown timer alarm (e.g., timer 20m, 30s)")
-                HelpItem("log <text>", "Send text note to LazyLogs app")
-                HelpItem("<scheme>://...", "Direct execute any custom App Deep Link URI")
-                HelpItem("g <query>", "Search on Google Search app")
-                HelpItem("yt <query>", "Search videos on YouTube app")
-                HelpItem("spot <query>", "Search music on Spotify app")
-                HelpItem("ps <query>", "Search apps on Play Store")
-                HelpItem("gh <query>", "Search repositories on GitHub")
-                HelpItem("wiki <query>", "Search articles on Wikipedia")
-                HelpItem("r <query>", "Search posts/subreddits on Reddit")
-                HelpItem("x <query>", "Search tweets on X / Twitter")
-
-                Spacer(modifier = Modifier.height(16.dp))
-
                 Text(
                     text = "KEYBOARD & GESTURE SHORTCUTS:",
                     style = MaterialTheme.typography.labelSmall.copy(
@@ -129,7 +99,7 @@ fun HelpDialog(
                 Spacer(modifier = Modifier.height(6.dp))
                 HelpItem("Enter / Return", "Execute selected item or command")
                 HelpItem("Up / Down Arrow", "Navigate command history")
-                HelpItem("Swipe Left / Right", "Launch user assigned app shortcuts")
+                HelpItem("Swipe Left / Right", "Launch your assigned app shortcuts")
                 HelpItem("Tap Clock / Date", "Open System Clock / Calendar apps")
 
                 Spacer(modifier = Modifier.height(20.dp))
