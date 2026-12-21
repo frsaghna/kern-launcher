@@ -24,7 +24,7 @@ All user data is stored exclusively on your device's private application storage
 | Data Type | Storage Mechanism | Purpose |
 | :--- | :--- | :--- |
 | **Command History** | Room SQLite Database (`AppDatabase`) | Enables navigating previously entered commands via Up/Down arrow keys. |
-| **Custom Aliases** | Room SQLite Database (`AppDatabase`) | Maps user-defined short commands to application package names or search strings. |
+| **App Index & Legacy Notes** | Room SQLite Database (`AppDatabase`) | Installed-app index for instant search; notes preserved from pre-5.0 versions for export. |
 | **Hidden Applications** | Room SQLite Database (`AppDatabase`) | Preserves the list of apps you have chosen to hide from launcher search results. |
 | **Application Usage Counts** | Room SQLite Database (`AppDatabase`) | Records launch frequency to rank frequently used apps higher in search results. |
 | **User Settings & Themes** | Jetpack DataStore (`user_preferences.preferences_pb`) | Stores your visual preferences (theme colors, font choice, alignments, gesture assignments, clock visibility). |

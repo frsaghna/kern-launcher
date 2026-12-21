@@ -47,7 +47,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -216,7 +215,7 @@ fun CustomThemeDialog(
                 if (contrast < 4.5) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "contrast ${String.format("%.1f", contrast)}:1 — text on this background may be hard to read",
+                        text = "contrast ${String.format(java.util.Locale.US, "%.1f", contrast)}:1 — text on this background may be hard to read",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
                         color = Color.White.copy(alpha = 0.55f)
@@ -508,35 +507,5 @@ private fun HexField(
                 color = Color(0xFFFF5555)
             )
         }
-    }
-}
-
-@Preview(name = "Custom theme picker, OLED start", showBackground = true, backgroundColor = 0xFF000000)
-@Composable
-private fun CustomThemeDialogOledPreview() {
-    MaterialTheme {
-        CustomThemeDialog(
-            initialBgHex = "#000000",
-            initialAccentHex = "#FFFFFF",
-            initialTextHex = "#FFFFFF",
-            sharpCorners = true,
-            onApply = { _, _, _ -> },
-            onDismiss = {}
-        )
-    }
-}
-
-@Preview(name = "Custom theme picker, purple custom", showBackground = true, backgroundColor = 0xFF000000)
-@Composable
-private fun CustomThemeDialogCustomPreview() {
-    MaterialTheme {
-        CustomThemeDialog(
-            initialBgHex = "#11001C",
-            initialAccentHex = "#BD93F9",
-            initialTextHex = "#F8F8F2",
-            sharpCorners = true,
-            onApply = { _, _, _ -> },
-            onDismiss = {}
-        )
     }
 }

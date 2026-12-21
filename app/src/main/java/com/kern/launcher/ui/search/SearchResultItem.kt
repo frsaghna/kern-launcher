@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -143,14 +144,12 @@ fun SearchResultIcon(
     val cornerRadius = if (sharpCorners) 0.dp else 6.dp
 
     // App icons load lazily, only for rows actually composed on screen.
-    val iconBitmap by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(
-        initialValue = null,
-        result.iconPackage,
-        result.iconVersionCode,
-        iconLoader
-    ) {
+    var iconBitmap by androidx.compose.runtime.remember(result.iconPackage, result.iconVersionCode) {
+        androidx.compose.runtime.mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    }
+    androidx.compose.runtime.LaunchedEffect(result.iconPackage, result.iconVersionCode, iconLoader) {
         val pkg = result.iconPackage
-        value = if (pkg != null && iconLoader != null) {
+        iconBitmap = if (pkg != null && iconLoader != null) {
             iconLoader(pkg, result.iconVersionCode)
         } else {
             null
@@ -159,7 +158,7 @@ fun SearchResultIcon(
 
     if (iconBitmap != null) {
         Image(
-            bitmap = iconBitmap as androidx.compose.ui.graphics.ImageBitmap,
+            bitmap = iconBitmap!!,
             contentDescription = result.title,
             modifier = Modifier
                 .size(32.dp)

@@ -63,7 +63,7 @@ object ColorMath {
             else -> Triple(c, 0f, x)
         }
         fun channel(component: Float): Int = kotlin.math.round((component + m) * 255f).toInt().coerceIn(0, 255)
-        return String.format("#%02X%02X%02X", channel(r), channel(g), channel(b))
+        return String.format(java.util.Locale.US, "#%02X%02X%02X", channel(r), channel(g), channel(b))
     }
 
     private fun relativeLuminance(hex: String): Double {

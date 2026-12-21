@@ -5,6 +5,23 @@ All notable changes to Kern Launcher will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0] - 2026-12-21
+
+### Removed
+- **Notes & reminders**: Panel, reminder service/receiver, share/create-note entry points, and notification/exact-alarm/wake-lock permissions. Existing notes are preserved by the Room v4→v5 migration and exportable from Settings ("Export legacy notes", share or save as text).
+- **Preset themes**: All 38 palettes deleted. Exactly two themes remain: OLED black and custom. Deleted-preset users fall back to OLED black; custom colors are preserved.
+- **TUI mode, download dialog, AI provider picker, `log`/LazyLogs command, orphaned alias subsystem, dead settings** (`isOledBlack`), and `material-icons-extended` (now icons-core).
+
+### Added / Changed
+- **Redesigned visual custom-theme picker**: Live mini-Kern preview, BG/ACCENT/TEXT tabs in one session, saturation/value plane + hue rail, validated hex entry, WCAG contrast hint.
+- **Two custom swipe gestures**: Swipe left launches a user-picked app like swipe right (left swipe is no longer notes).
+- **`dl <link>`** sends the link directly to YTDLnis/NewPipe/Cobalt; **`ai <prompt>`** is ChatGPT.
+- **One command registry** drives parser, search, executor and the generated help manual. Inline calculator is wired into search (Enter copies the result).
+- **Reboot-fast indexing**: Persisted app index emits instantly, background diff rescan, dedupe before labels, no `MATCH_ALL`, lazy disk-cached icons keyed by package+version, precomputed lowercase labels, baseline profile (curated; device generation pending).
+- **Version**: `versionName 5.0`, `versionCode 5`, Room database version 5 (non-destructive migration; usage/history/hidden apps survive).
+
+---
+
 ## [1.0.3] - 2026-11-10
 
 ### Added

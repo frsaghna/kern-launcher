@@ -1,6 +1,6 @@
 # Kern Launcher
 
-A raw, keyboard-driven, ultra-minimalist Android launcher designed for power users. Built with Jetpack Compose & Kotlin.
+A raw, keyboard-driven, ultra-minimalist Android launcher. Built with Jetpack Compose & Kotlin.
 
 [![Android](https://img.shields.io/badge/Platform-Android-green.svg)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Language-Kotlin-purple.svg)](https://kotlinlang.org/)
@@ -11,143 +11,100 @@ A raw, keyboard-driven, ultra-minimalist Android launcher designed for power use
 
 ## Overview
 
-Kern Launcher replaces cluttered app grids and infinite icon pages with a clean, command-bar interface. Type to launch applications, evaluate calculations, trigger instant deep-search shortcuts into your favorite apps, integrate custom URI deep links, or query AI assistants—all from your home screen without distraction.
+Kern replaces app grids with a command bar. Type to launch apps, run calculations, deep-search inside other apps, open system settings pages, or fire custom URI deep links — from the home screen, without distraction.
 
----
+Kern 5.0 is a deliberate slim-down: notes, reminders, TUI mode, the download dialog, preset themes and other accumulated scope were removed so the launcher is a launcher again. Search is instant after a reboot thanks to a persisted app index.
 
 ## Setting Kern as Default Launcher
 
-To make Kern your primary home screen launcher:
 1. Open Android **Settings**.
-2. Navigate to **Apps** (or **Apps & Notifications**) → **Default Apps** → **Home app**.
+2. Navigate to **Apps** → **Default Apps** → **Home app**.
 3. Select **Kern**.
-4. Alternatively, press your device's **Home button** or swipe up to go home; when prompted by Android, select **Kern** and choose **Always**.
-
----
+4. Alternatively, press Home and choose **Kern** → **Always**.
 
 ## Features
 
-- **Blazing Fast App Launching**: Instant fuzzy search across installed apps with deterministic ranking and auto-launch capability.
-- **Deep Search Shortcuts**: Search directly inside YouTube, Spotify, GitHub, Wikipedia, Reddit, X (Twitter), DuckDuckGo, Google, and the Play Store.
-- **System Settings Index**: Query 25+ Android system settings pages directly using `set <query>` (e.g. `set wifi`, `set battery`, `set display`, `set dns`).
-- **Configurable AI Command**: Run `ai <prompt>` to query your preferred AI service (ChatGPT, Google Gemini, Perplexity, or Claude).
-- **yt-dlp Companion**: Run `down <link>` or `dl` to open an intent-based companion dialog routing media URLs to user-installed downloaders (YTDLnis, NewPipe) or web tools (Cobalt).
-- **Inline Calculator**: Type mathematical expressions directly into the command bar (e.g. `24 * 7`, `(12 + 8) / 4`, `2^8`) for instant answers.
-- **Native Deep Link Support**: Execute custom URI schemes (e.g. `lazylogs://add?text=lunch%2025k`) or use the built-in `log <text>` financial tracking shortcut.
-- **Built-in App & System Utilities**:
-  - Quick countdown timer (`timer 20m`, `timer 30s`, `timer 1h`)
-  - App settings shortcut (`info <app>`)
-  - Hide & unhide apps (`hide <app>`, `unhide <app>`, `hidden`)
-  - User-defined aliases with cycle detection (`settings` → Custom Aliases)
-- **Deep Aesthetic Customization**:
-  - **Wallpaper Passthrough**: Transparent background option with blur / glassmorphism.
-  - **Custom Theme Builder**: Full Hex & HSV visual color picker for Background, Primary Accent, and Text colors.
-  - **Preset Color Palettes**: 38+ themes including VS Code Dark+, OLED Pitch Black, Dracula, Monokai Pro, One Dark, Tokyo Night, Gruvbox, Nord, Cyberpunk, and iconic mechanical keyboard palettes.
-  - **Typography & Font Sizes**: JetBrains Mono (Raw Monospace), Sans-Serif, Serif, Cursive, and System Default fonts.
-  - **Independent Alignments**: Separate Left, Center, or Right alignments for Clock and App List.
-  - **Borderless Text Mode**: Hide container cards for pure text-only presentation.
-- **Experimental Retro TUI Mode**: Pure ASCII terminal user interface with bordered window boxes (`tui`).
-- **Gesture Shortcuts**: Assign custom apps to Swipe Left and Swipe Right home gestures.
-- **Interactive Clock & Calendar**: Tap time to open System Clock and tap date to open System Calendar.
-
----
+- **Fast app launching**: Type-to-search across installed apps with usage/recency ranking and optional auto-launch on a single match. The app index persists across reboots, so search works immediately after unlock while a background rescan diffs for changes. Icons load lazily for visible rows only.
+- **Deep-search shortcuts**: `g` Google, `yt` YouTube, `spot` Spotify, `ps` Play Store, `gh` GitHub, `wiki` Wikipedia, `r` Reddit, `x` X/Twitter, `map` Google Maps, `ai` ChatGPT.
+- **System settings index**: `set <query>` searches Android settings pages (e.g. `set wifi`, `set battery`, `set dns`).
+- **Inline calculator**: Type `24 * 7`, `(12 + 8) / 4` or `2^8`; Enter copies the result.
+- **Downloader hand-off**: `dl <link>` sends the link straight to YTDLnis or NewPipe if installed, otherwise opens Cobalt web.
+- **Deep links**: Type any `<scheme>://...` URI to execute it.
+- **Utilities**: `timer 25m`, `info <app>`, `hide <app>`, `unhide <app>`, `hidden`, command history on Up/Down.
+- **Two themes**: OLED black, or a custom theme (background/accent/text) edited in a visual picker with a live mini-Kern preview, saturation/value plane, hue rail, hex entry and a contrast hint. Upgrading from a deleted preset theme lands on OLED black; saved custom colors are kept.
+- **Wallpaper passthrough**: Optional transparent background over your system wallpaper.
+- **Typography & layout**: Font family, clock/app-list sizes and alignments, sharp or rounded corners, optional outlines and app icons.
+- **Two swipe gestures**: Assign any app to swipe left and swipe right.
+- **Clock & date**: Tap time for the system clock, tap date for the calendar.
 
 ## Command Reference
 
-The table below lists all built-in commands supported by `CommandParser`:
+| Command | Description | Example |
+| :--- | :--- | :--- |
+| `<app_name>` | Launch an installed app | `whatsapp` |
+| `<math_expr>` | Inline calculator, Enter copies result | `(120 * 4) + 15` |
+| `pref`, `conf` | Open Kern settings | `pref` |
+| `help`, `?` | Open the command manual | `help` |
+| `set <query>` | Search Android system settings | `set wifi` |
+| `info <app>` | Open system App Info page | `info instagram` |
+| `hide <app>` / `unhide <app>` / `hidden` | Hide, restore, list hidden apps | `hide games` |
+| `ai <prompt>` | Ask ChatGPT | `ai explain p vs np` |
+| `dl <link>` | Send link to a downloader app | `dl https://youtu.be/...` |
+| `map <location>` | Search Google Maps | `map tokyo station` |
+| `timer <duration>` | Countdown timer (`h`, `m`, `s`) | `timer 25m` |
+| `<scheme>://...` | Execute a custom deep link URI | `obsidian://open?vault=work` |
+| `g <query>` | Search Google | `g android compose` |
+| `yt <query>` | Search YouTube | `yt lofi beats` |
+| `spot <query>` | Search Spotify | `spot daft punk` |
+| `ps <query>` | Search Play Store | `ps termux` |
+| `gh <query>` | Search GitHub | `gh compose` |
+| `wiki <query>` | Search Wikipedia | `wiki quantum electrodynamics` |
+| `r <query>` | Search Reddit | `r androiddev` |
+| `x <query>` | Search X / Twitter | `x jetpack compose` |
 
-| Command / Keyword | Arguments | Description | Example |
-| :--- | :--- | :--- | :--- |
-| **`<app_name>`** | — | Launch an installed application | `whatsapp` |
-| **`<math_expr>`** | — | Inline mathematical calculation | `(120 * 4) + 15` |
-| **`settings`**, `config`, `pref` | — | Open Kern Launcher settings screen | `settings` |
-| **`help`**, `?`, `manual` | — | Open interactive manual dialog | `help` |
-| **`set <query>`** | `<query>` | Search 25+ Android System Settings | `set wifi`, `set battery` |
-| **`tui`**, `tuiview`, `terminal` | — | Toggle retro ASCII TUI terminal mode | `tui` |
-| **`info <app>`** | `<app>` | Open system App Info settings page | `info instagram` |
-| **`hide <app>`** | `<app>` | Hide application from search results | `hide games` |
-| **`unhide <app>`** | `<app>` | Restore hidden application to search results | `unhide games` |
-| **`hidden`**, `hiddenapps`, `secret` | — | View and manage all hidden applications | `hidden` |
-| **`ai <prompt>`** | `<prompt>` | Query configured AI provider | `ai explain p vs np` |
-| **`down <link>`**, `dl`, `ytdl` | `[link]` | Open yt-dlp downloader companion | `down https://youtu.be/...` |
-| **`maps <loc>`**, `map` | `<location>` | Search location or directions on Google Maps | `maps tokyo station` |
-| **`timer <duration>`** | `<time>` | Set countdown timer (`h`, `m`, `s`) | `timer 25m`, `timer 45s` |
-| **`log <text>`**, `lazylogs` | `<text>` | Append entry to LazyLogs app | `log coffee 20k` |
-| **`<scheme>://...`** | — | Direct execute custom app deep link URI | `obsidian://open?vault=work` |
-| **`g <query>`**, `google` | `<query>` | Search Google in browser | `g android compose` |
-| **`ddg <query>`**, `duck` | `<query>` | Search DuckDuckGo in browser | `ddg privacy guide` |
-| **`yt <query>`** | `<query>` | Search YouTube (app or browser) | `yt lofi beats` |
-| **`spot <query>`**, `spotify`, `music` | `<query>` | Search Spotify (app or browser) | `spot daft punk` |
-| **`play <query>`**, `store`, `ps` | `<query>` | Search Google Play Store | `play termux` |
-| **`gh <query>`**, `github` | `<query>` | Search GitHub repositories | `gh compose` |
-| **`wiki <query>`**, `wikipedia` | `<query>` | Search Wikipedia articles | `wiki quantum electrodynamics` |
-| **`reddit <query>`**, `r` | `<query>` | Search Reddit posts or subreddits | `r androiddev` |
-| **`x <query>`**, `tw`, `twitter` | `<query>` | Search posts on X / Twitter | `x jetpack compose` |
+The in-app manual (`help`) is generated from the same command registry the parser uses, so it always matches the app.
 
-### Keyboard & Gesture Navigation
-- **Enter / Return**: Execute query, launch top app, or run command.
-- **Up / Down Arrow**: Cycle through historical commands.
-- **Swipe Left / Right**: Trigger configured gesture application shortcuts.
-- **Tap Clock**: Launch device system clock / alarm.
-- **Tap Date**: Launch device system calendar.
+### Keyboard & gestures
 
----
+- **Enter**: Execute the selected result or command.
+- **Up / Down**: Cycle command history.
+- **Swipe left / right**: Launch your assigned gesture apps.
+- **Tap clock / date**: Open system clock / calendar.
+
+## Upgrading to 5.0
+
+- Notes and reminders were removed. Existing notes are **not deleted**: the database migration preserves them, and Settings shows an "Export legacy notes" entry (share or save as text) whenever preserved notes exist.
+- Preset themes were removed. If you used one, you land on OLED black; custom theme colors are preserved and editable in the visual picker.
+- TUI mode, the download dialog, the AI provider picker and the `log` command were removed. `dl <link>` and `ai <prompt>` (ChatGPT) still work.
+- Usage ranking, command history, hidden apps and settings carry over.
 
 ## Building from Source
 
 ### Prerequisites
-- JDK 17 (e.g. Eclipse Temurin 17)
-- Android SDK with `compileSdk 35` / `targetSdk 35` (Android 15)
-- Git
+- JDK 17 or 21
+- Android SDK with `compileSdk 35` / `targetSdk 35`
 
-### Build Debug APK
 ```bash
-git clone https://github.com/USERNAME/kern-launcher.git
-cd kern-launcher
 ./gradlew assembleDebug testDebugUnitTest
-```
-Debug APK location: `app/build/outputs/apk/debug/app-debug.apk`
-
-### Build Minified Release APK & App Bundle
-```bash
-./gradlew assembleRelease bundleRelease
-```
-Outputs:
-- Release APK: `app/build/outputs/apk/release/app-release-unsigned.apk`
-- Release AAB: `app/build/outputs/bundle/release/app-release.aab`
-- ProGuard / R8 Mapping: `app/build/outputs/mapping/release/mapping.txt`
-
-To sign the release build, provide the following environment variables:
-```bash
-export KERN_KEYSTORE_PATH="/path/to/keystore.jks"
-export KERN_KEYSTORE_PASSWORD="keystore-password"
-export KERN_KEY_ALIAS="key-alias"
-export KERN_KEY_PASSWORD="key-password"
 ./gradlew assembleRelease
 ```
 
----
+Release APK: `app/build/outputs/apk/release/app-release.apk`. To sign with your own keystore, set `KERN_KEYSTORE_PATH`, `KERN_KEYSTORE_PASSWORD`, `KERN_KEY_ALIAS` and `KERN_KEY_PASSWORD` in the environment.
 
 ## Known Limitations
 
-- **No Home Screen Widgets**: Kern Launcher is strictly keyboard- and text-driven by design; Android AppWidget hosts are intentionally not implemented.
-- **Requires Keyboard Input**: Best suited for physical keyboards or software virtual keyboards; icon grid browsing is intentionally absent.
-- **Package Visibility (`QUERY_ALL_PACKAGES`)**: On Android 11+ (API 30+), launcher apps require visibility to query all installed packages to present an app list. For Google Play releases, a Sensitive Permission Declaration is required.
-- **No Background Network Sync**: Kern Launcher operates entirely offline and does not contain background network sync or telemetry services.
-
----
+- **No widgets**: Kern is keyboard- and text-driven by design; AppWidget hosting is intentionally absent.
+- **Package visibility**: `QUERY_ALL_PACKAGES` is required for a launcher to list installed apps on Android 11+. A Play release would need a Sensitive Permission Declaration.
+- **Baseline profile**: A curated profile ships with 5.0; device-generated profile regeneration is still pending.
 
 ## Privacy
 
-Kern Launcher is designed with privacy as a foundational principle:
-- No telemetry, analytics, or remote tracking.
-- No network permissions are requested by the app itself.
-- All aliases, command history, and preferences remain strictly on your local device.
+- No telemetry, analytics or remote tracking.
+- No network permission requested by the app itself.
+- App index, usage, history, hidden apps, preserved legacy notes and preferences stay on-device.
 
-See [PRIVACY.md](PRIVACY.md) for full details.
-
----
+See [PRIVACY.md](PRIVACY.md) for details.
 
 ## License
 
-This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
+GNU General Public License v3.0 — see [LICENSE](LICENSE).
