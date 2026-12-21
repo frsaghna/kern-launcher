@@ -138,7 +138,7 @@ class SearchEngine {
                         id = "deeplink_download",
                         type = SearchResultType.BUILTIN_COMMAND,
                         title = "Download with yt-dlp ($platform)",
-                        subtitle = "Open media downloader companion: $trimmed",
+                        subtitle = "Send link to downloader: $trimmed",
                         actionCommand = Command.MediaDownload(trimmed),
                         score = 2950.0
                     )
@@ -216,21 +216,6 @@ class SearchEngine {
                     title = "Hidden Applications (${hiddenApps.size} Hidden)",
                     subtitle = "View and unhide hidden applications",
                     actionCommand = Command.ShowHiddenApps,
-                    score = 2500.0
-                )
-            )
-        }
-
-        // 5. TUI View Mode Toggle Command Check
-        val tuiKeywords = listOf("tui")
-        if (keyword in tuiKeywords) {
-            results.add(
-                SearchResult(
-                    id = "builtin_tui",
-                    type = SearchResultType.BUILTIN_COMMAND,
-                    title = "Toggle TUI View Mode",
-                    subtitle = "Switch between Standard UI & Retro Terminal UI",
-                    actionCommand = Command.ToggleTuiView,
                     score = 2500.0
                 )
             )
@@ -474,7 +459,7 @@ class SearchEngine {
         results.addAll(matchingApps)
 
         // 12. Fallback Search Option
-        if (results.none { it.type == SearchResultType.BUILTIN_COMMAND && (it.id == "builtin_google" || it.id == "builtin_settings" || it.id.startsWith("set_") || it.id == "builtin_help" || it.id == "builtin_tui" || it.id.startsWith("hide_") || it.id.startsWith("unhide_") || it.id.startsWith("info_") || it.id == "builtin_lazylogs" || it.id == "builtin_ai") }) {
+        if (results.none { it.type == SearchResultType.BUILTIN_COMMAND && (it.id == "builtin_google" || it.id == "builtin_settings" || it.id.startsWith("set_") || it.id == "builtin_help" || it.id.startsWith("hide_") || it.id.startsWith("unhide_") || it.id.startsWith("info_") || it.id == "builtin_lazylogs" || it.id == "builtin_ai") }) {
             results.add(
                 SearchResult(
                     id = "fallback_search",

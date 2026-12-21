@@ -21,8 +21,6 @@ class CommandExecutor(
         onOpenSettings: () -> Unit = {},
         onOpenHelp: () -> Unit = {},
         onOpenHiddenApps: () -> Unit = {},
-        onToggleTuiView: () -> Unit = {},
-        onOpenDownloader: (url: String) -> Unit = {}
     ): Boolean {
         return try {
             when (command) {
@@ -197,10 +195,6 @@ class CommandExecutor(
                     onOpenHiddenApps()
                     true
                 }
-                is Command.ToggleTuiView -> {
-                    onToggleTuiView()
-                    true
-                }
                 is Command.OpenSettings -> {
                     onOpenSettings()
                     true
@@ -210,9 +204,14 @@ class CommandExecutor(
                     true
                 }
                 is Command.MediaDownload -> {
-                    onOpenDownloader(command.url)
-                    historyRepository.recordCommand(if (command.url.isNotBlank()) "dl ${command.url}" else "dl")
-                    true
+                    if (command.url.isBlank()) {
+                        Toast.makeText(context, "Usage: dl <link>", Toast.LENGTH_SHORT).show()
+                        false
+                    } else {
+                        context.startActivity(IntentFactory.createDownloadIntent(context, command.url))
+                        historyRepository.recordCommand("dl ${command.url}")
+                        true
+                    }
                 }
                 is Command.Unknown -> {
                     if (command.rawQuery.isNotBlank()) {

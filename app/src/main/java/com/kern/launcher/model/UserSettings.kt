@@ -2,7 +2,7 @@ package com.kern.launcher.model
 
 data class UserSettings(
     val isDarkMode: Boolean = true,
-    val themePalette: String = "OLEDBLACK", // OLEDBLACK, VS_CODE_DARK, OLED_MONOCHROME, DRACULA, MONOKAI, ONE_DARK, TOKYO_NIGHT, GRUVBOX, NORD, CYBERPUNK, CUSTOM
+    val themePalette: String = "OLEDBLACK", // OLEDBLACK or CUSTOM (v5); deleted presets fall back to OLEDBLACK
     val customBgColor: String = "#0D1117",
     val customAccentColor: String = "#58A6FF",
     val customTextColor: String = "#C9D1D9",
@@ -10,7 +10,6 @@ data class UserSettings(
     val fontStyle: String = "MONOSPACE", // MONOSPACE, SANS_SERIF, SERIF, CURSIVE, MONO_BOLD, DEFAULT
     val showAppIcons: Boolean = true,
     val autoLaunchSingleMatch: Boolean = true,
-    val tuiViewMode: Boolean = false,
     val showClock: Boolean = true,
     val clockFormat24h: Boolean = true,
     val showDate: Boolean = true,

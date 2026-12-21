@@ -379,6 +379,20 @@ object IntentFactory {
         }
     }
 
+    /**
+     * dl <link>: hand the URL straight to an installed downloader
+     * (YTDLnis, then NewPipe) via share intent, else open Cobalt web.
+     */
+    fun createDownloadIntent(context: Context, url: String): Intent {
+        val target = listOf(PACKAGE_YTDLNIS, PACKAGE_NEWPIPE, PACKAGE_NEWPIPE_LEGACY)
+            .firstOrNull { isPackageInstalled(context, it) }
+        return if (target != null) {
+            createShareTextIntent(target, url)
+        } else {
+            createOpenUrlIntent(URL_COBALT_WEB)
+        }
+    }
+
     fun createOpenUrlIntent(url: String): Intent {
         val parsedUri = if (!url.startsWith("http://") && !url.startsWith("https://")) {
             Uri.parse("https://$url")

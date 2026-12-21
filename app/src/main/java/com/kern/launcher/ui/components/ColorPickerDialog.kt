@@ -1,43 +1,38 @@
 package com.kern.launcher.ui.components
 
-import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,354 +41,502 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.kern.launcher.ui.theme.KernDarkSurfaceBorder
-import com.kern.launcher.ui.theme.KernTextSecondary
+import androidx.compose.ui.window.DialogProperties
+import com.kern.launcher.ui.theme.ColorMath
+import com.kern.launcher.ui.theme.parseHexColor
 
-fun hsvToColor(hue: Float, saturation: Float, value: Float): Color {
-    val hsv = floatArrayOf(hue.coerceIn(0f, 360f), saturation.coerceIn(0f, 1f), value.coerceIn(0f, 1f))
-    return Color(AndroidColor.HSVToColor(hsv))
+/**
+ * Custom theme editor, redesigned for v5.
+ *
+ * Design brief: Kaf and friends setting a CUSTOM theme; one job, pick
+ * bg/accent/text and see exactly how Kern will look before applying.
+ * Raw, terminal, harmonious. Retro-terminal Swiss: OLED black surface,
+ * hairline borders, sharp corners, monospace type, small-caps labels.
+ * Signature element: the live mini-Kern preview at the top, rendered in
+ * the candidate colors. Gradients appear only inside the saturation/value
+ * plane and hue rail, where they are the data.
+ */
+
+private enum class ColorTarget(val label: String) {
+    BG("BG"),
+    ACCENT("ACCENT"),
+    TEXT("TEXT")
 }
 
-fun hsvToHex(hue: Float, saturation: Float, value: Float): String {
-    val hsv = floatArrayOf(hue.coerceIn(0f, 360f), saturation.coerceIn(0f, 1f), value.coerceIn(0f, 1f))
-    val colorInt = AndroidColor.HSVToColor(hsv)
-    return String.format("#%06X", 0xFFFFFF and colorInt)
-}
-
-fun hexToHsvArray(hex: String): FloatArray {
-    val hsv = FloatArray(3)
-    try {
-        val clean = hex.trim().removePrefix("#")
-        val parsedInt = when (clean.length) {
-            6 -> (0xFF000000.toInt()) or clean.toInt(16)
-            8 -> clean.toLong(16).toInt()
-            else -> AndroidColor.BLACK
-        }
-        AndroidColor.colorToHSV(parsedInt, hsv)
-    } catch (e: Exception) {
-        hsv[0] = 0f
-        hsv[1] = 0f
-        hsv[2] = 0f
-    }
-    return hsv
-}
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ColorPickerDialog(
-    title: String,
-    initialColorHex: String,
+fun CustomThemeDialog(
+    initialBgHex: String,
+    initialAccentHex: String,
+    initialTextHex: String,
     sharpCorners: Boolean,
-    onColorSelected: (String) -> Unit,
+    onApply: (bgHex: String, accentHex: String, textHex: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val initialHsv = remember(initialColorHex) { hexToHsvArray(initialColorHex) }
+    var bgHex by remember { mutableStateOf(ColorMath.normalizeHex(initialBgHex) ?: "#000000") }
+    var accentHex by remember { mutableStateOf(ColorMath.normalizeHex(initialAccentHex) ?: "#FFFFFF") }
+    var textHex by remember { mutableStateOf(ColorMath.normalizeHex(initialTextHex) ?: "#FFFFFF") }
+    var target by remember { mutableStateOf(ColorTarget.ACCENT) }
 
-    var hue by remember { mutableFloatStateOf(initialHsv[0]) }
-    var saturation by remember { mutableFloatStateOf(initialHsv[1]) }
-    var value by remember { mutableFloatStateOf(initialHsv[2]) }
+    val corner = if (sharpCorners) 0.dp else 12.dp
+    val hairline = Color.White.copy(alpha = 0.22f)
 
-    var hexText by remember { mutableStateOf(hsvToHex(hue, saturation, value)) }
+    fun hexFor(t: ColorTarget): String = when (t) {
+        ColorTarget.BG -> bgHex
+        ColorTarget.ACCENT -> accentHex
+        ColorTarget.TEXT -> textHex
+    }
 
-    val currentColor = hsvToColor(hue, saturation, value)
-    val initialColor = remember(initialColorHex) {
-        try {
-            val clean = initialColorHex.trim().removePrefix("#")
-            Color((0xFF000000.toInt()) or clean.toInt(16))
-        } catch (e: Exception) {
-            Color.Black
+    fun setHex(t: ColorTarget, hex: String) {
+        when (t) {
+            ColorTarget.BG -> bgHex = hex
+            ColorTarget.ACCENT -> accentHex = hex
+            ColorTarget.TEXT -> textHex = hex
         }
     }
 
-    val cornerRadius = if (sharpCorners) 0.dp else 12.dp
+    val currentHex = hexFor(target)
+    val currentHsv = ColorMath.hexToHsv(currentHex)
+    val contrast = ColorMath.contrastRatio(textHex, bgHex)
 
-    val quickSwatches = listOf(
-        "#000000", "#181825", "#1E1E1E", "#11001C", "#0F172A",
-        "#FFFFFF", "#C9D1D9", "#F8F8F2", "#A6ADC8", "#808080",
-        "#00FF66", "#00E5FF", "#58A6FF", "#BD93F9", "#FF79C6",
-        "#FF5555", "#FF9900", "#FFD700", "#50FA7B", "#8BE9FD"
-    )
-
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(cornerRadius))
-                .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(cornerRadius)),
-            color = MaterialTheme.colorScheme.surface
+                .padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(corner))
+                .border(1.dp, hairline, RoundedCornerShape(corner)),
+            color = Color.Black
         ) {
             Column(
                 modifier = Modifier
                     .padding(20.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                // Header
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.ColorLens,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = title.uppercase(),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontSize = 16.sp
-                        ),
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Close",
-                            tint = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
-                }
+                Text(
+                    text = "CUSTOM THEME",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    letterSpacing = 3.sp,
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(14.dp))
 
-                Spacer(modifier = Modifier.height(12.dp))
+                MiniKernPreview(bgHex = bgHex, accentHex = accentHex, textHex = textHex, corner = corner)
 
-                // Color Preview Card (Old vs New)
+                Spacer(modifier = Modifier.height(14.dp))
+
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(60.dp)
-                        .clip(RoundedCornerShape(if (sharpCorners) 0.dp else 8.dp))
-                        .border(1.dp, KernDarkSurfaceBorder, RoundedCornerShape(if (sharpCorners) 0.dp else 8.dp))
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .background(initialColor),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "PREVIOUS",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = if (initialHsv[2] > 0.5f) Color.Black else Color.White,
-                                fontSize = 10.sp
-                            )
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .background(currentColor),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "NEW COLOR",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = if (value > 0.5f) Color.Black else Color.White,
-                                fontSize = 10.sp
-                            )
-                        )
+                    ColorTarget.entries.forEach { entry ->
+                        val selected = entry == target
+                        val swatch = parseHexColor(hexFor(entry), Color.Black)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(corner))
+                                .border(
+                                    width = if (selected) 1.5.dp else 1.dp,
+                                    color = if (selected) parseHexColor(accentHex, Color.White) else hairline,
+                                    shape = RoundedCornerShape(corner)
+                                )
+                                .clickable { target = entry }
+                                .semantics { contentDescription = "Edit ${entry.label} color, currently ${hexFor(entry)}" }
+                                .padding(horizontal = 10.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .background(swatch)
+                                        .border(1.dp, hairline)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = entry.label,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    fontSize = 11.sp,
+                                    letterSpacing = 2.sp,
+                                    color = if (selected) Color.White else Color.White.copy(alpha = 0.55f)
+                                )
+                            }
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                // 1. Hue Slider
-                Text(text = "HUE (${hue.toInt()}°)", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                Spacer(modifier = Modifier.height(2.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(12.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    Color.Red, Color.Yellow, Color.Green,
-                                    Color.Cyan, Color.Blue, Color.Magenta, Color.Red
-                                )
-                            )
-                        )
-                )
-                Slider(
-                    value = hue,
-                    onValueChange = {
-                        hue = it
-                        hexText = hsvToHex(hue, saturation, value)
-                    },
-                    valueRange = 0f..360f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = Color.Transparent,
-                        inactiveTrackColor = Color.Transparent
-                    )
+                SaturationValuePlane(
+                    hue = currentHsv.hue,
+                    saturation = currentHsv.saturation,
+                    value = currentHsv.value,
+                    corner = corner,
+                    onChange = { saturation, value ->
+                        setHex(target, ColorMath.hsvToHex(currentHsv.hue, saturation, value))
+                    }
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-                // 2. Saturation Slider
-                Text(text = "SATURATION (${(saturation * 100).toInt()}%)", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                Spacer(modifier = Modifier.height(2.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(12.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    hsvToColor(hue, 0f, value),
-                                    hsvToColor(hue, 1f, value)
-                                )
-                            )
-                        )
-                )
-                Slider(
-                    value = saturation,
-                    onValueChange = {
-                        saturation = it
-                        hexText = hsvToHex(hue, saturation, value)
-                    },
-                    valueRange = 0f..1f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = Color.Transparent,
-                        inactiveTrackColor = Color.Transparent
-                    )
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // 3. Brightness / Value Slider
-                Text(text = "BRIGHTNESS (${(value * 100).toInt()}%)", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                Spacer(modifier = Modifier.height(2.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(12.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    hsvToColor(hue, saturation, 0f),
-                                    hsvToColor(hue, saturation, 1f)
-                                )
-                            )
-                        )
-                )
-                Slider(
-                    value = value,
-                    onValueChange = {
-                        value = it
-                        hexText = hsvToHex(hue, saturation, value)
-                    },
-                    valueRange = 0f..1f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = Color.Transparent,
-                        inactiveTrackColor = Color.Transparent
-                    )
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Hex Input Field
-                OutlinedTextField(
-                    value = hexText,
-                    onValueChange = { input ->
-                        hexText = input
-                        if (input.startsWith("#") && (input.length == 7 || input.length == 9)) {
-                            val newHsv = hexToHsvArray(input)
-                            hue = newHsv[0]
-                            saturation = newHsv[1]
-                            value = newHsv[2]
-                        }
-                    },
-                    label = { Text("HEX Color Code", fontSize = 12.sp) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(if (sharpCorners) 0.dp else 8.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = KernDarkSurfaceBorder
-                    )
+                HueRail(
+                    hue = currentHsv.hue,
+                    corner = corner,
+                    onChange = { hue ->
+                        setHex(target, ColorMath.hsvToHex(hue, currentHsv.saturation, currentHsv.value))
+                    }
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Swatch Presets Grid
-                Text(text = "PRESET PALETTES", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = KernTextSecondary)
-                Spacer(modifier = Modifier.height(6.dp))
+                HexField(
+                    hex = currentHex,
+                    corner = corner,
+                    onValidHex = { setHex(target, it) }
+                )
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    quickSwatches.forEach { hex ->
-                        val swatchColor = try {
-                            val clean = hex.removePrefix("#")
-                            Color((0xFF000000.toInt()) or clean.toInt(16))
-                        } catch (e: Exception) {
-                            Color.Black
-                        }
-
-                        val isSelected = hexText.equals(hex, ignoreCase = true)
-
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(swatchColor)
-                                .border(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else KernDarkSurfaceBorder,
-                                    shape = CircleShape
-                                )
-                                .clickable {
-                                    hexText = hex
-                                    val newHsv = hexToHsvArray(hex)
-                                    hue = newHsv[0]
-                                    saturation = newHsv[1]
-                                    value = newHsv[2]
-                                }
-                        )
-                    }
+                if (contrast < 4.5) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "contrast ${String.format("%.1f", contrast)}:1 — text on this background may be hard to read",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        color = Color.White.copy(alpha = 0.55f)
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
-                // Action Buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
-                        shape = RoundedCornerShape(cornerRadius),
-                        modifier = Modifier.weight(1f)
+                        shape = RoundedCornerShape(corner),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
                     ) {
-                        Text("CANCEL", fontWeight = FontWeight.Bold)
+                        Text(
+                            "CANCEL",
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 2.sp,
+                            color = Color.White
+                        )
                     }
-
+                    val accentColor = parseHexColor(accentHex, Color.White)
                     Button(
                         onClick = {
-                            onColorSelected(hexText)
+                            onApply(bgHex, accentHex, textHex)
                             onDismiss()
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        shape = RoundedCornerShape(cornerRadius),
-                        modifier = Modifier.weight(1f)
+                        colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                        shape = RoundedCornerShape(corner),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
                     ) {
-                        Text("APPLY COLOR", fontWeight = FontWeight.Bold)
+                        Text(
+                            "APPLY",
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 2.sp,
+                            color = if (ColorMath.prefersBlackText(accentHex)) Color.Black else Color.White
+                        )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MiniKernPreview(bgHex: String, accentHex: String, textHex: String, corner: Dp) {
+    val bg = parseHexColor(bgHex, Color.Black)
+    val accent = parseHexColor(accentHex, Color.White)
+    val text = parseHexColor(textHex, Color.White)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(corner))
+            .background(bg)
+            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(corner))
+            .semantics { contentDescription = "Preview of Kern in the candidate colors" }
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+        Column {
+            Text(
+                text = "21:47",
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 26.sp,
+                color = text
+            )
+            Text(
+                text = "MON 21 DEC",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.sp,
+                letterSpacing = 2.sp,
+                color = text.copy(alpha = 0.6f)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, accent, RoundedCornerShape(corner))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "> whats",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 13.sp,
+                    color = text
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                Box(
+                    modifier = Modifier
+                        .width(8.dp)
+                        .height(15.dp)
+                        .background(accent)
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .height(16.dp)
+                        .background(accent)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "WhatsApp",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = accent
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "  Spotify",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp,
+                color = text.copy(alpha = 0.75f)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "  Termux",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp,
+                color = text.copy(alpha = 0.75f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SaturationValuePlane(
+    hue: Float,
+    saturation: Float,
+    value: Float,
+    corner: Dp,
+    onChange: (saturation: Float, value: Float) -> Unit
+) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(220.dp)
+            .clip(RoundedCornerShape(corner))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(corner))
+            .semantics { contentDescription = "Saturation and brightness plane. Drag to pick, or type a hex value below." }
+            .pointerInput(hue) {
+                detectTapGestures { offset ->
+                    onChange(
+                        (offset.x / size.width).coerceIn(0f, 1f),
+                        1f - (offset.y / size.height).coerceIn(0f, 1f)
+                    )
+                }
+            }
+            .pointerInput(hue) {
+                detectDragGestures { change, _ ->
+                    change.consume()
+                    onChange(
+                        (change.position.x / size.width).coerceIn(0f, 1f),
+                        1f - (change.position.y / size.height).coerceIn(0f, 1f)
+                    )
+                }
+            }
+    ) {
+        val pureHue = parseHexColor(ColorMath.hsvToHex(hue, 1f, 1f), Color.Red)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.horizontalGradient(listOf(Color.White, pureHue)))
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
+        )
+        val handleSize = 28.dp
+        Box(
+            modifier = Modifier
+                .offset(
+                    x = (maxWidth * saturation) - handleSize / 2,
+                    y = (maxHeight * (1f - value)) - handleSize / 2
+                )
+                .size(handleSize)
+                .clip(CircleShape)
+                .border(2.dp, Color.White, CircleShape)
+                .padding(2.dp)
+                .border(1.5.dp, Color.Black, CircleShape)
+        )
+    }
+}
+
+@Composable
+private fun HueRail(
+    hue: Float,
+    corner: Dp,
+    onChange: (hue: Float) -> Unit
+) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .semantics { contentDescription = "Hue rail. Drag to change hue, or type a hex value below." }
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    onChange((offset.x / size.width).coerceIn(0f, 1f) * 360f)
+                }
+            }
+            .pointerInput(Unit) {
+                detectDragGestures { change, _ ->
+                    change.consume()
+                    onChange((change.position.x / size.width).coerceIn(0f, 1f) * 360f)
+                }
+            },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(14.dp)
+                .clip(RoundedCornerShape(corner))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)
+                    )
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(corner))
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = (maxWidth * (hue / 360f)) - 2.dp)
+                .width(4.dp)
+                .height(26.dp)
+                .background(Color.White)
+                .border(1.dp, Color.Black)
+        )
+    }
+}
+
+@Composable
+private fun HexField(
+    hex: String,
+    corner: Dp,
+    onValidHex: (String) -> Unit
+) {
+    var text by remember(hex) { mutableStateOf(hex) }
+    val valid = ColorMath.isValidHex(text)
+    Column {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { input ->
+                text = input
+                ColorMath.normalizeHex(input)?.let(onValidHex)
+            },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.titleLarge.copy(
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.sp,
+                color = Color.White
+            ),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+            isError = !valid,
+            shape = RoundedCornerShape(corner),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color.White,
+                unfocusedBorderColor = Color.White.copy(alpha = 0.22f),
+                errorBorderColor = Color(0xFFFF5555),
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = "Hex color value" }
+        )
+        if (!valid) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "enter a hex value like #00FF66",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                color = Color(0xFFFF5555)
+            )
+        }
+    }
+}
+
+@Preview(name = "Custom theme picker, OLED start", showBackground = true, backgroundColor = 0xFF000000)
+@Composable
+private fun CustomThemeDialogOledPreview() {
+    MaterialTheme {
+        CustomThemeDialog(
+            initialBgHex = "#000000",
+            initialAccentHex = "#FFFFFF",
+            initialTextHex = "#FFFFFF",
+            sharpCorners = true,
+            onApply = { _, _, _ -> },
+            onDismiss = {}
+        )
+    }
+}
+
+@Preview(name = "Custom theme picker, purple custom", showBackground = true, backgroundColor = 0xFF000000)
+@Composable
+private fun CustomThemeDialogCustomPreview() {
+    MaterialTheme {
+        CustomThemeDialog(
+            initialBgHex = "#11001C",
+            initialAccentHex = "#BD93F9",
+            initialTextHex = "#F8F8F2",
+            sharpCorners = true,
+            onApply = { _, _, _ -> },
+            onDismiss = {}
+        )
     }
 }

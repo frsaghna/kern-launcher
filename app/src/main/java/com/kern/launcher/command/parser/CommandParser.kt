@@ -13,7 +13,6 @@ object CommandParser {
         return when (tokenized.keyword) {
             "help", "?" -> Command.Help
             "hidden" -> Command.ShowHiddenApps
-            "tui" -> Command.ToggleTuiView
             "ai" -> Command.AiSearch(prompt = tokenized.args)
             "dl" -> Command.MediaDownload(url = tokenized.args)
             "log" -> Command.LazyLogsAdd(rawText = tokenized.args)

@@ -85,7 +85,6 @@ fun HelpDialog(
                 HelpItem("pref / conf", "Open launcher preferences (configure themes, fonts, clock, & gestures)")
                 HelpItem("? / help", "Display this help manual")
                 HelpItem("set <query>", "Search 25+ Android System Settings (e.g. set wifi, set battery, set dns)")
-                HelpItem("tui", "Toggle experimental retro TUI Mode")
                 HelpItem("info <app>", "Open system settings page for an app")
                 HelpItem("hide <app>", "Hide app from launcher search results")
                 HelpItem("unhide <app>", "Restore hidden app back to search results")
@@ -104,7 +103,7 @@ fun HelpDialog(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 HelpItem("ai <prompt>", "Ask AI provider (e.g. ai explain relativity)")
-                HelpItem("dl <link>", "Open yt-dlp downloader companion (YTDLnis / Cobalt)")
+                HelpItem("dl <link>", "Send link to downloader app (YTDLnis / NewPipe / Cobalt)")
                 HelpItem("map <location>", "Search location or directions on Google Maps")
                 HelpItem("timer <duration>", "Set countdown timer alarm (e.g., timer 20m, 30s)")
                 HelpItem("log <text>", "Send text note to LazyLogs app")

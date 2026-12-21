@@ -14,7 +14,7 @@ class CommandParserTest {
 
         assertTrue(CommandParser.parse("hidden") is Command.ShowHiddenApps)
 
-        assertTrue(CommandParser.parse("tui") is Command.ToggleTuiView)
+        assertTrue(CommandParser.parse("tui") is Command.Unknown)
 
         val ai = CommandParser.parse("ai summarize this text")
         assertTrue(ai is Command.AiSearch)
@@ -127,7 +127,6 @@ class CommandParserTest {
         assertTrue(CommandParser.parse("HELP") is Command.Help)
         assertTrue(CommandParser.parse("PREF") is Command.OpenSettings)
         assertTrue(CommandParser.parse("CONF") is Command.OpenSettings)
-        assertTrue(CommandParser.parse("TuI") is Command.ToggleTuiView)
         val timer = CommandParser.parse("TIMER 10M")
         assertTrue(timer is Command.Timer)
         assertEquals(600, (timer as Command.Timer).durationSeconds)

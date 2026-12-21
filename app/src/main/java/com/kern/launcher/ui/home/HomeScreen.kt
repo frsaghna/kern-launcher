@@ -31,11 +31,9 @@ import com.kern.launcher.model.UserSettings
 import com.kern.launcher.ui.components.ClockView
 import com.kern.launcher.ui.components.CommandBar
 import com.kern.launcher.ui.components.DateView
-import com.kern.launcher.ui.components.DownloadDialog
 import com.kern.launcher.ui.components.HelpDialog
 import com.kern.launcher.ui.components.HiddenAppsDialog
 import com.kern.launcher.ui.search.SearchResultList
-import com.kern.launcher.ui.tui.TuiHomeScreen
 
 @Composable
 fun HomeScreen(
@@ -46,23 +44,14 @@ fun HomeScreen(
     val userSettings by viewModel.userSettings.collectAsState()
     val query by viewModel.query.collectAsState()
 
-    if (userSettings.tuiViewMode) {
-        TuiHomeScreen(
-            viewModel = viewModel,
-            onOpenSettings = onOpenSettings,
-            isActivePage = true,
-            modifier = modifier
-        )
-    } else {
-        HomeStandardContent(
-            viewModel = viewModel,
-            userSettings = userSettings,
-            query = query,
-            isActivePage = true,
-            onOpenSettings = onOpenSettings,
-            modifier = modifier
-        )
-    }
+    HomeStandardContent(
+        viewModel = viewModel,
+        userSettings = userSettings,
+        query = query,
+        isActivePage = true,
+        onOpenSettings = onOpenSettings,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -81,7 +70,6 @@ private fun HomeStandardContent(
 
     var showHelpDialog by remember { mutableStateOf(false) }
     var showHiddenAppsDialog by remember { mutableStateOf(false) }
-    var downloadTargetUrl by remember { mutableStateOf<String?>(null) }
 
     if (showHelpDialog) {
         HelpDialog(
@@ -96,14 +84,6 @@ private fun HomeStandardContent(
             onUnhideApp = { pkg -> viewModel.unhideApp(pkg) },
             sharpCorners = userSettings.sharpCorners,
             onDismiss = { showHiddenAppsDialog = false }
-        )
-    }
-
-    downloadTargetUrl?.let { targetUrl ->
-        DownloadDialog(
-            initialUrl = targetUrl,
-            sharpCorners = userSettings.sharpCorners,
-            onDismiss = { downloadTargetUrl = null }
         )
     }
 
@@ -194,8 +174,7 @@ private fun HomeStandardContent(
                         viewModel.executeCurrentSelection(
                             onOpenSettings = onOpenSettings,
                             onOpenHelp = { showHelpDialog = true },
-                            onOpenHiddenApps = { showHiddenAppsDialog = true },
-                            onOpenDownloader = { url -> downloadTargetUrl = url }
+                            onOpenHiddenApps = { showHiddenAppsDialog = true }
                         )
                     },
                     onNavigateHistoryUp = { viewModel.navigateHistoryUp() },
@@ -228,8 +207,7 @@ private fun HomeStandardContent(
                                 result = result,
                                 onOpenSettings = onOpenSettings,
                                 onOpenHelp = { showHelpDialog = true },
-                                onOpenHiddenApps = { showHiddenAppsDialog = true },
-                                onOpenDownloader = { url -> downloadTargetUrl = url }
+                                onOpenHiddenApps = { showHiddenAppsDialog = true }
                             )
                         }
                     )

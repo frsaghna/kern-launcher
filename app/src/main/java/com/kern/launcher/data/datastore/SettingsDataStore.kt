@@ -32,7 +32,6 @@ class SettingsDataStore(private val context: Context) {
         val FONT_STYLE = stringPreferencesKey("font_style")
         val SHOW_APP_ICONS = booleanPreferencesKey("show_app_icons")
         val AUTO_LAUNCH_SINGLE = booleanPreferencesKey("auto_launch_single")
-        val TUI_VIEW_MODE = booleanPreferencesKey("tui_view_mode")
         val SHOW_CLOCK = booleanPreferencesKey("show_clock")
         val CLOCK_24H = booleanPreferencesKey("clock_24h")
         val SHOW_DATE = booleanPreferencesKey("show_date")
@@ -59,7 +58,6 @@ class SettingsDataStore(private val context: Context) {
             fontStyle = prefs[Keys.FONT_STYLE] ?: "MONOSPACE",
             showAppIcons = prefs[Keys.SHOW_APP_ICONS] ?: true,
             autoLaunchSingleMatch = prefs[Keys.AUTO_LAUNCH_SINGLE] ?: true,
-            tuiViewMode = prefs[Keys.TUI_VIEW_MODE] ?: false,
             showClock = prefs[Keys.SHOW_CLOCK] ?: true,
             clockFormat24h = prefs[Keys.CLOCK_24H] ?: true,
             showDate = prefs[Keys.SHOW_DATE] ?: true,
@@ -96,6 +94,15 @@ class SettingsDataStore(private val context: Context) {
         context.dataStore.edit { prefs -> prefs[Keys.CUSTOM_TEXT_COLOR] = colorHex }
     }
 
+    suspend fun setCustomColors(bgHex: String, accentHex: String, textHex: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.CUSTOM_BG_COLOR] = bgHex
+            prefs[Keys.CUSTOM_ACCENT_COLOR] = accentHex
+            prefs[Keys.CUSTOM_TEXT_COLOR] = textHex
+            prefs[Keys.THEME_PALETTE] = "CUSTOM"
+        }
+    }
+
     suspend fun setSharpCorners(enabled: Boolean) {
         context.dataStore.edit { prefs -> prefs[Keys.SHARP_CORNERS] = enabled }
     }
@@ -110,10 +117,6 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setAutoLaunchSingleMatch(enabled: Boolean) {
         context.dataStore.edit { prefs -> prefs[Keys.AUTO_LAUNCH_SINGLE] = enabled }
-    }
-
-    suspend fun setTuiViewMode(enabled: Boolean) {
-        context.dataStore.edit { prefs -> prefs[Keys.TUI_VIEW_MODE] = enabled }
     }
 
     suspend fun setShowClock(enabled: Boolean) {

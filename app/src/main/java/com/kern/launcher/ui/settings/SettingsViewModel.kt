@@ -40,16 +40,8 @@ class SettingsViewModel(
         settingsDataStore.setThemePalette(palette)
     }
 
-    fun setCustomBgColor(colorHex: String) = viewModelScope.launch {
-        settingsDataStore.setCustomBgColor(colorHex)
-    }
-
-    fun setCustomAccentColor(colorHex: String) = viewModelScope.launch {
-        settingsDataStore.setCustomAccentColor(colorHex)
-    }
-
-    fun setCustomTextColor(colorHex: String) = viewModelScope.launch {
-        settingsDataStore.setCustomTextColor(colorHex)
+    fun setCustomColors(bgHex: String, accentHex: String, textHex: String) = viewModelScope.launch {
+        settingsDataStore.setCustomColors(bgHex, accentHex, textHex)
     }
 
     fun toggleSharpCorners(enabled: Boolean) = viewModelScope.launch {
@@ -66,10 +58,6 @@ class SettingsViewModel(
 
     fun toggleAutoLaunchSingleMatch(enabled: Boolean) = viewModelScope.launch {
         settingsDataStore.setAutoLaunchSingleMatch(enabled)
-    }
-
-    fun toggleTuiViewMode(enabled: Boolean) = viewModelScope.launch {
-        settingsDataStore.setTuiViewMode(enabled)
     }
 
     fun toggleShowClock(enabled: Boolean) = viewModelScope.launch {

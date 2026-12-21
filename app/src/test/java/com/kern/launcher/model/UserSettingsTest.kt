@@ -25,7 +25,6 @@ class UserSettingsTest {
         // App and Search behavior defaults
         assertTrue("showAppIcons default should be true", settings.showAppIcons)
         assertTrue("autoLaunchSingleMatch default should be true", settings.autoLaunchSingleMatch)
-        assertFalse("tuiViewMode default should be false", settings.tuiViewMode)
         assertTrue("autoFocusKeyboard default should be true", settings.autoFocusKeyboard)
         assertEquals("", settings.swipeLeftPackage)
         assertEquals("", settings.swipeRightPackage)
@@ -45,14 +44,12 @@ class UserSettingsTest {
     fun testUserSettingsCopy() {
         val original = UserSettings()
         val modified = original.copy(
-            themePalette = "DRACULA",
-            sharpCorners = false,
-            tuiViewMode = true
+            themePalette = "CUSTOM",
+            sharpCorners = false
         )
 
-        assertEquals("DRACULA", modified.themePalette)
+        assertEquals("CUSTOM", modified.themePalette)
         assertFalse(modified.sharpCorners)
-        assertTrue(modified.tuiViewMode)
         assertTrue(modified.isDarkMode) // Unmodified field remains default
     }
 }

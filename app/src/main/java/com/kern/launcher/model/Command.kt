@@ -20,7 +20,6 @@ sealed class Command {
     data class UnhideApp(val packageName: String, val label: String) : Command()
     data class AppInfoSettings(val packageName: String, val appLabel: String) : Command()
     data object ShowHiddenApps : Command()
-    data object ToggleTuiView : Command()
     data object OpenSettings : Command()
     data object Help : Command()
     data class MediaDownload(val url: String) : Command()

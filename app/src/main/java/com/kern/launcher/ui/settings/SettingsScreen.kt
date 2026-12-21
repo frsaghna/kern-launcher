@@ -70,12 +70,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kern.launcher.ui.components.AppPickerDialog
-import com.kern.launcher.ui.components.ColorPickerDialog
+import com.kern.launcher.ui.components.CustomThemeDialog
 import com.kern.launcher.ui.components.HelpDialog
 import com.kern.launcher.ui.theme.KernDarkSurfaceBorder
 import com.kern.launcher.ui.theme.KernRed
 import com.kern.launcher.ui.theme.KernTextSecondary
-import com.kern.launcher.ui.theme.MONKEYTYPE_PALETTES
+import com.kern.launcher.ui.theme.ThemeSelection
 import com.kern.launcher.ui.theme.parseHexColor
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -90,20 +90,28 @@ fun SettingsScreen(
     val context = LocalContext.current
 
     var showHelpDialog by remember { mutableStateOf(false) }
-    var themeSearchQuery by remember { mutableStateOf("") }
+    var showCustomThemeDialog by remember { mutableStateOf(false) }
 
     // State for AppPickerDialog for Gestures
     var pickingGestureSide by remember { mutableStateOf<String?>(null) } // "LEFT" or "RIGHT"
 
     val cardCorner = if (userSettings.sharpCorners) 0.dp else 12.dp
 
-    val customBgParsed = parseHexColor(userSettings.customBgColor, Color(0xFF181825))
-    val customAccentParsed = parseHexColor(userSettings.customAccentColor, Color(0xFF00FF66))
-
     if (showHelpDialog) {
         HelpDialog(
             sharpCorners = userSettings.sharpCorners,
             onDismiss = { showHelpDialog = false }
+        )
+    }
+
+    if (showCustomThemeDialog) {
+        CustomThemeDialog(
+            initialBgHex = userSettings.customBgColor,
+            initialAccentHex = userSettings.customAccentColor,
+            initialTextHex = userSettings.customTextColor,
+            sharpCorners = userSettings.sharpCorners,
+            onApply = { bg, accent, text -> viewModel.setCustomColors(bg, accent, text) },
+            onDismiss = { showCustomThemeDialog = false }
         )
     }
 
@@ -304,7 +312,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Theme & Color Palette Selector Card
+            // Theme Card: OLED black or custom (v5, exactly two themes)
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier.fillMaxWidth(),
@@ -315,111 +323,58 @@ fun SettingsScreen(
                         Icon(imageVector = Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Themes (${MONKEYTYPE_PALETTES.size + 1})",
+                            text = "Theme",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        value = themeSearchQuery,
-                        onValueChange = { themeSearchQuery = it },
-                        placeholder = { Text("Filter theme (e.g. serika, botanical, matrix)...", color = KernTextSecondary, fontSize = 12.sp) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(if (userSettings.sharpCorners) 0.dp else 8.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = KernDarkSurfaceBorder
-                        )
-                    )
-
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    val allPalettes = listOf("CUSTOM" to (customBgParsed to customAccentParsed)) +
-                            MONKEYTYPE_PALETTES.map { (code, palette) -> code to (palette.bg to palette.accent) }
+                    val resolvedTheme = ThemeSelection.resolve(userSettings.themePalette)
+                    OptionSelectorRow(
+                        options = listOf(ThemeSelection.OLED_BLACK, ThemeSelection.CUSTOM),
+                        currentSelected = resolvedTheme,
+                        sharpCorners = userSettings.sharpCorners,
+                        onSelect = { viewModel.setThemePalette(it) }
+                    )
 
-                    val filteredPalettes = if (themeSearchQuery.isBlank()) {
-                        allPalettes
-                    } else {
-                        allPalettes.filter { (code, _) ->
-                            code.lowercase().contains(themeSearchQuery.trim().lowercase()) ||
-                                    code.replace("_", " ").lowercase().contains(themeSearchQuery.trim().lowercase())
-                        }
-                    }
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        filteredPalettes.forEach { (code, colors) ->
-                            val isSelected = userSettings.themePalette.equals(code, ignoreCase = true)
-                            val labelName = code.replace("_", " ").lowercase().split(" ").joinToString(" ") { it.replaceFirstChar { char -> char.uppercase() } }
-                            ThemeChip(
-                                label = labelName,
-                                bg = colors.first,
-                                accent = colors.second,
-                                isSelected = isSelected,
-                                sharpCorners = userSettings.sharpCorners,
-                                onClick = { viewModel.setThemePalette(code) }
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Custom Theme Builder Card (Visible when CUSTOM palette is active)
-            if (userSettings.themePalette.equals("CUSTOM", ignoreCase = true)) {
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(cardCorner)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(imageVector = Icons.Default.ColorLens, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Custom Theme Color Picker",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
-
+                    if (resolvedTheme == ThemeSelection.CUSTOM) {
                         Spacer(modifier = Modifier.height(12.dp))
-
-                        // 1. Background Color Picker
-                        ColorPickerSection(
-                            title = "Background Color",
-                            currentColorHex = userSettings.customBgColor,
-                            quickPresets = listOf("#000000", "#0D1117", "#181825", "#1E1E1E", "#11001C", "#0F172A"),
-                            sharpCorners = userSettings.sharpCorners,
-                            onColorChanged = { viewModel.setCustomBgColor(it) }
-                        )
-
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                "BG" to userSettings.customBgColor,
+                                "ACCENT" to userSettings.customAccentColor,
+                                "TEXT" to userSettings.customTextColor
+                            ).forEach { (label, hex) ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .border(1.dp, KernDarkSurfaceBorder, RoundedCornerShape(if (userSettings.sharpCorners) 0.dp else 8.dp))
+                                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .background(parseHexColor(hex, Color.Black))
+                                            .border(1.dp, KernDarkSurfaceBorder)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "$label $hex",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
+                                    )
+                                }
+                            }
+                        }
                         Spacer(modifier = Modifier.height(12.dp))
-
-                        // 2. Primary Accent Color Picker
-                        ColorPickerSection(
-                            title = "Primary Accent Color",
-                            currentColorHex = userSettings.customAccentColor,
-                            quickPresets = listOf("#00FF66", "#58A6FF", "#00E5FF", "#FF79C6", "#FF9900", "#FFD700"),
-                            sharpCorners = userSettings.sharpCorners,
-                            onColorChanged = { viewModel.setCustomAccentColor(it) }
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        // 3. Text Color Picker
-                        ColorPickerSection(
-                            title = "Text / Font Color",
-                            currentColorHex = userSettings.customTextColor,
-                            quickPresets = listOf("#FFFFFF", "#C9D1D9", "#80D4FF", "#FFB703", "#F8F8F2", "#A6ADC8"),
-                            sharpCorners = userSettings.sharpCorners,
-                            onColorChanged = { viewModel.setCustomTextColor(it) }
-                        )
+                        Button(
+                            onClick = { showCustomThemeDialog = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            shape = RoundedCornerShape(cardCorner),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("EDIT CUSTOM COLORS", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
                     }
                 }
             }
@@ -686,164 +641,6 @@ fun OptionSelectorRow(
                 )
             }
         }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun ColorPickerSection(
-    title: String,
-    currentColorHex: String,
-    quickPresets: List<String>,
-    sharpCorners: Boolean,
-    onColorChanged: (String) -> Unit
-) {
-    var textValue by remember(currentColorHex) { mutableStateOf(currentColorHex) }
-    var showColorPickerModal by remember { mutableStateOf(false) }
-    val parsedColor = parseHexColor(textValue, Color.Gray)
-
-    if (showColorPickerModal) {
-        ColorPickerDialog(
-            title = title,
-            initialColorHex = textValue,
-            sharpCorners = sharpCorners,
-            onColorSelected = { selectedHex ->
-                textValue = selectedHex
-                onColorChanged(selectedHex)
-            },
-            onDismiss = { showColorPickerModal = false }
-        )
-    }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = title,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = "PICK VISUAL",
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable { showColorPickerModal = true }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(if (sharpCorners) 0.dp else 8.dp))
-                    .background(parsedColor)
-                    .border(1.dp, KernDarkSurfaceBorder, RoundedCornerShape(if (sharpCorners) 0.dp else 8.dp))
-                    .clickable { showColorPickerModal = true }
-            )
-
-            OutlinedTextField(
-                value = textValue,
-                onValueChange = { input ->
-                    textValue = input
-                    if (input.startsWith("#") && (input.length == 7 || input.length == 9)) {
-                        onColorChanged(input)
-                    }
-                },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                shape = RoundedCornerShape(if (sharpCorners) 0.dp else 8.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = KernDarkSurfaceBorder
-                ),
-                trailingIcon = {
-                    IconButton(onClick = { showColorPickerModal = true }) {
-                        Icon(
-                            imageVector = Icons.Default.ColorLens,
-                            contentDescription = "Pick Color",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            quickPresets.forEach { hex ->
-                val swatchColor = parseHexColor(hex, Color.Black)
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(swatchColor)
-                        .border(if (textValue.equals(hex, ignoreCase = true)) 2.dp else 1.dp, if (textValue.equals(hex, ignoreCase = true)) MaterialTheme.colorScheme.primary else KernDarkSurfaceBorder, CircleShape)
-                        .clickable {
-                            textValue = hex
-                            onColorChanged(hex)
-                        }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun ThemeChip(
-    label: String,
-    bg: Color,
-    accent: Color,
-    isSelected: Boolean,
-    sharpCorners: Boolean,
-    onClick: () -> Unit
-) {
-    val cornerRadius = if (sharpCorners) 0.dp else 8.dp
-
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surface)
-            .border(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else KernDarkSurfaceBorder, RoundedCornerShape(cornerRadius))
-            .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(16.dp)
-                .clip(CircleShape)
-                .background(bg)
-                .border(1.dp, KernDarkSurfaceBorder, CircleShape)
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Box(
-            modifier = Modifier
-                .size(16.dp)
-                .clip(CircleShape)
-                .background(accent)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
-                fontSize = 11.sp
-            )
-        )
     }
 }
 

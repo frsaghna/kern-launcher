@@ -73,7 +73,7 @@ class HomeViewModel(
             searchResults.collect { results ->
                 val currentQuery = _query.value.trim().lowercase()
                 val builtinKeywords = listOf(
-                    "pref", "conf", "set", "help", "?", "tui",
+                    "pref", "conf", "set", "help", "?",
                     "hidden", "info", "hide", "unhide",
                     "ai", "log", "timer", "dl",
                     "g", "yt", "spot",
@@ -109,11 +109,6 @@ class HomeViewModel(
         hiddenAppRepository.unhideApp(packageName)
     }
 
-    fun toggleTuiViewMode() = viewModelScope.launch {
-        val current = userSettings.value.tuiViewMode
-        settingsDataStore.setTuiViewMode(!current)
-    }
-
     fun navigateHistoryUp() {
         val currentHistory = history.value
         if (currentHistory.isEmpty()) return
@@ -143,7 +138,6 @@ class HomeViewModel(
         onOpenSettings: () -> Unit,
         onOpenHelp: () -> Unit,
         onOpenHiddenApps: () -> Unit,
-        onOpenDownloader: (String) -> Unit = {}
     ) = viewModelScope.launch {
         val results = searchResults.value
         val index = selectedIndex.value
@@ -155,8 +149,6 @@ class HomeViewModel(
                 onOpenSettings = onOpenSettings,
                 onOpenHelp = onOpenHelp,
                 onOpenHiddenApps = onOpenHiddenApps,
-                onToggleTuiView = { toggleTuiViewMode() },
-                onOpenDownloader = onOpenDownloader
             )
             if (success) {
                 _query.value = ""
@@ -171,15 +163,12 @@ class HomeViewModel(
         onOpenSettings: () -> Unit,
         onOpenHelp: () -> Unit,
         onOpenHiddenApps: () -> Unit,
-        onOpenDownloader: (String) -> Unit = {}
     ) = viewModelScope.launch {
         val success = commandExecutor.execute(
             command = result.actionCommand,
             onOpenSettings = onOpenSettings,
             onOpenHelp = onOpenHelp,
             onOpenHiddenApps = onOpenHiddenApps,
-            onToggleTuiView = { toggleTuiViewMode() },
-            onOpenDownloader = onOpenDownloader
         )
         if (success) {
             _query.value = ""
