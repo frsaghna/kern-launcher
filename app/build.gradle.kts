@@ -43,14 +43,18 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("fixedDebug")
+            // debug.jks is local-only (gitignored); CI without it uses the
+            // default debug key instead of failing validateSigningDebug.
+            if (file("debug.jks").exists()) {
+                signingConfig = signingConfigs.getByName("fixedDebug")
+            }
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             isDebuggable = false
             signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
-                ?: signingConfigs.getByName("fixedDebug")
+                ?: signingConfigs.getByName("fixedDebug").takeIf { file("debug.jks").exists() }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
