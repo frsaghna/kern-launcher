@@ -123,7 +123,7 @@ object CommandRegistry {
         providers.forEach { provider ->
             add(CommandSpec("${provider.keyword} <query>", provider.description, SECTION_SEARCH))
         }
-        add(CommandSpec("dl <link>", "Send link to downloader app (YTDLnis / NewPipe / Cobalt)", SECTION_SEARCH))
+        add(CommandSpec("dl [link]", "Download link, or bare dl downloads the copied link/text (YTDLnis / NewPipe / Cobalt)", SECTION_SEARCH))
         add(CommandSpec("timer <duration>", "Set countdown timer (e.g. timer 20m, timer 45s)", SECTION_SEARCH))
         add(CommandSpec("<scheme>://...", "Execute any custom app deep link URI", SECTION_SEARCH))
     }

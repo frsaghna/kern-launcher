@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import com.kern.launcher.command.CommandRegistry
+import com.kern.launcher.command.download.DownloadTarget
+import com.kern.launcher.command.download.DownloadTargetResolver
 import com.kern.launcher.data.repository.AppRepository
 import com.kern.launcher.data.repository.CommandHistoryRepository
 import com.kern.launcher.data.repository.HiddenAppRepository
@@ -21,7 +23,8 @@ class CommandExecutor(
         command: Command,
         onOpenSettings: () -> Unit = {},
         onOpenHelp: () -> Unit = {},
-        onOpenHiddenApps: () -> Unit = {}
+        onOpenHiddenApps: () -> Unit = {},
+        onNeedDownloadInput: () -> Unit = {}
     ): Boolean {
         return try {
             when (command) {
@@ -75,13 +78,19 @@ class CommandExecutor(
                     }
                 }
                 is Command.MediaDownload -> {
-                    if (command.url.isBlank()) {
-                        Toast.makeText(context, "Usage: dl <link>", Toast.LENGTH_SHORT).show()
-                        false
-                    } else {
-                        context.startActivity(IntentFactory.createDownloadIntent(context, command.url))
-                        historyRepository.recordCommand("dl ${command.url}")
-                        true
+                    // Bare `dl` takes the clipboard as its implicit argument and
+                    // downloads immediately; the popup is only for empty clipboard.
+                    val target = DownloadTargetResolver.resolve(
+                        explicit = command.url,
+                        clipboard = if (command.url.isBlank()) clipboardText() else null
+                    )
+                    when (target) {
+                        is DownloadTarget.Empty -> {
+                            onNeedDownloadInput()
+                            true
+                        }
+                        is DownloadTarget.Url -> download(target.value, target.source)
+                        is DownloadTarget.Query -> download(target.value, target.source)
                     }
                 }
                 is Command.Calculator -> {
@@ -142,6 +151,30 @@ class CommandExecutor(
             Toast.makeText(context, "Failed to execute command: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
             false
         }
+    }
+
+    private suspend fun download(value: String, source: DownloadTarget.Source): Boolean {
+        context.startActivity(IntentFactory.createDownloadIntent(context, value))
+        // Clipboard contents never enter history: record bare `dl`, which
+        // re-resolves the clipboard when replayed from history.
+        historyRepository.recordCommand(
+            if (source == DownloadTarget.Source.EXPLICIT) "dl $value" else "dl"
+        )
+        return true
+    }
+
+    /** Foreground-only on Android; Kern is the launcher, so this normally reads fine. */
+    private fun clipboardText(): String? = try {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = clipboard.primaryClip
+        if (clip == null || clip.itemCount == 0) {
+            null
+        } else {
+            clip.getItemAt(0).text?.toString()
+                ?: clip.getItemAt(0).coerceToText(context)?.toString()
+        }
+    } catch (e: Exception) {
+        null
     }
 
     private suspend fun executeTimer(command: Command.Timer): Boolean {

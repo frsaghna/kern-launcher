@@ -5,6 +5,14 @@ All notable changes to Kern Launcher will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.1] - 2026-12-22
+
+### Fixed
+- **Bare `dl` downloads the clipboard again**: copy a link (or any text), type `dl`, Enter, and it goes straight to YTDLnis/NewPipe/Cobalt with no popup — the pre-v5 flow, minus the dialog. A link embedded in copied text is extracted; non-link text is sent as a download query. The input popup now appears only when the clipboard is empty. Clipboard contents are never written to command history (recorded as bare `dl`).
+- **Version**: `versionName 5.0.1`, `versionCode 6`. Room database version unchanged (5).
+
+---
+
 ## [5.0] - 2026-12-21
 
 ### Removed

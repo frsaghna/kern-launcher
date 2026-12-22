@@ -97,15 +97,16 @@ class SearchEngine {
         val tokenized = InputTokenizer.tokenize(trimmed)
         val keyword = tokenized.keyword
 
-        // dl <link>: straight to a downloader app, no dialog.
+        // dl [link]: explicit link, or bare dl downloads the clipboard.
+        // Clipboard is read at execution time, never here, so search stays pure.
         if (keyword == "dl") {
             val targetUrl = tokenized.args.trim()
             results.add(
                 SearchResult(
                     id = "builtin_download",
                     type = SearchResultType.BUILTIN_COMMAND,
-                    title = if (targetUrl.isNotBlank()) "Download Media" else "Media Downloader",
-                    subtitle = if (targetUrl.isNotBlank()) targetUrl else "Usage: dl <link>",
+                    title = "Download Media",
+                    subtitle = if (targetUrl.isNotBlank()) targetUrl else "Download from clipboard",
                     actionCommand = Command.MediaDownload(targetUrl),
                     score = 4500.0
                 )

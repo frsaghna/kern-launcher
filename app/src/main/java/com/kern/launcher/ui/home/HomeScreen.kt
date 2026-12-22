@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.kern.launcher.model.UserSettings
 import com.kern.launcher.ui.components.ClockView
 import com.kern.launcher.ui.components.CommandBar
+import com.kern.launcher.ui.components.DownloadInputDialog
 import com.kern.launcher.ui.components.DateView
 import com.kern.launcher.ui.components.HelpDialog
 import com.kern.launcher.ui.components.HiddenAppsDialog
@@ -70,6 +71,7 @@ private fun HomeStandardContent(
 
     var showHelpDialog by remember { mutableStateOf(false) }
     var showHiddenAppsDialog by remember { mutableStateOf(false) }
+    var showDownloadInputDialog by remember { mutableStateOf(false) }
 
     if (showHelpDialog) {
         HelpDialog(
@@ -84,6 +86,17 @@ private fun HomeStandardContent(
             onUnhideApp = { pkg -> viewModel.unhideApp(pkg) },
             sharpCorners = userSettings.sharpCorners,
             onDismiss = { showHiddenAppsDialog = false }
+        )
+    }
+
+    if (showDownloadInputDialog) {
+        DownloadInputDialog(
+            sharpCorners = userSettings.sharpCorners,
+            onDownload = { input ->
+                showDownloadInputDialog = false
+                viewModel.downloadFromInput(input)
+            },
+            onDismiss = { showDownloadInputDialog = false }
         )
     }
 
@@ -174,7 +187,8 @@ private fun HomeStandardContent(
                         viewModel.executeCurrentSelection(
                             onOpenSettings = onOpenSettings,
                             onOpenHelp = { showHelpDialog = true },
-                            onOpenHiddenApps = { showHiddenAppsDialog = true }
+                            onOpenHiddenApps = { showHiddenAppsDialog = true },
+                            onNeedDownloadInput = { showDownloadInputDialog = true }
                         )
                     },
                     onNavigateHistoryUp = { viewModel.navigateHistoryUp() },
@@ -208,7 +222,8 @@ private fun HomeStandardContent(
                                 result = result,
                                 onOpenSettings = onOpenSettings,
                                 onOpenHelp = { showHelpDialog = true },
-                                onOpenHiddenApps = { showHiddenAppsDialog = true }
+                                onOpenHiddenApps = { showHiddenAppsDialog = true },
+                                onNeedDownloadInput = { showDownloadInputDialog = true }
                             )
                         }
                     )

@@ -10,6 +10,7 @@ import com.kern.launcher.data.repository.CommandHistoryRepository
 import com.kern.launcher.data.repository.HiddenAppItem
 import com.kern.launcher.data.repository.HiddenAppRepository
 import com.kern.launcher.model.AppInfo
+import com.kern.launcher.model.Command
 import com.kern.launcher.model.CommandHistoryItem
 import com.kern.launcher.model.SearchResult
 import com.kern.launcher.model.SearchResultType
@@ -135,6 +136,7 @@ class HomeViewModel(
         onOpenSettings: () -> Unit,
         onOpenHelp: () -> Unit,
         onOpenHiddenApps: () -> Unit,
+        onNeedDownloadInput: () -> Unit = {},
     ) = viewModelScope.launch {
         val results = searchResults.value
         val index = selectedIndex.value
@@ -146,6 +148,7 @@ class HomeViewModel(
                 onOpenSettings = onOpenSettings,
                 onOpenHelp = onOpenHelp,
                 onOpenHiddenApps = onOpenHiddenApps,
+                onNeedDownloadInput = onNeedDownloadInput,
             )
             if (success) {
                 _query.value = ""
@@ -160,12 +163,14 @@ class HomeViewModel(
         onOpenSettings: () -> Unit,
         onOpenHelp: () -> Unit,
         onOpenHiddenApps: () -> Unit,
+        onNeedDownloadInput: () -> Unit = {},
     ) = viewModelScope.launch {
         val success = commandExecutor.execute(
             command = result.actionCommand,
             onOpenSettings = onOpenSettings,
             onOpenHelp = onOpenHelp,
             onOpenHiddenApps = onOpenHiddenApps,
+                onNeedDownloadInput = onNeedDownloadInput,
         )
         if (success) {
             _query.value = ""
@@ -173,4 +178,9 @@ class HomeViewModel(
             historyIndex.value = -1
         }
     }
+    /** Popup submit: explicit input, so clipboard is not consulted again. */
+    fun downloadFromInput(input: String) = viewModelScope.launch {
+        commandExecutor.execute(command = Command.MediaDownload(input.trim()))
+    }
+
 }

@@ -28,7 +28,7 @@ Kern 5.0 is a deliberate slim-down: notes, reminders, TUI mode, the download dia
 - **Deep-search shortcuts**: `g` Google, `yt` YouTube, `spot` Spotify, `ps` Play Store, `gh` GitHub, `wiki` Wikipedia, `r` Reddit, `x` X/Twitter, `map` Google Maps, `ai` ChatGPT.
 - **System settings index**: `set <query>` searches Android settings pages (e.g. `set wifi`, `set battery`, `set dns`).
 - **Inline calculator**: Type `24 * 7`, `(12 + 8) / 4` or `2^8`; Enter copies the result.
-- **Downloader hand-off**: `dl <link>` sends the link straight to YTDLnis or NewPipe if installed, otherwise opens Cobalt web.
+- **Downloader hand-off**: copy a link (or any text), type `dl`, hit Enter — it downloads immediately via YTDLnis or NewPipe if installed, otherwise Cobalt web. `dl <link>` still works; a popup only appears when the clipboard is empty.
 - **Deep links**: Type any `<scheme>://...` URI to execute it.
 - **Utilities**: `timer 25m`, `info <app>`, `hide <app>`, `unhide <app>`, `hidden`, command history on Up/Down.
 - **Two themes**: OLED black, or a custom theme (background/accent/text) edited in a visual picker with a live mini-Kern preview, saturation/value plane, hue rail, hex entry and a contrast hint. Upgrading from a deleted preset theme lands on OLED black; saved custom colors are kept.
@@ -49,7 +49,7 @@ Kern 5.0 is a deliberate slim-down: notes, reminders, TUI mode, the download dia
 | `info <app>` | Open system App Info page | `info instagram` |
 | `hide <app>` / `unhide <app>` / `hidden` | Hide, restore, list hidden apps | `hide games` |
 | `ai <prompt>` | Ask ChatGPT | `ai explain p vs np` |
-| `dl <link>` | Send link to a downloader app | `dl https://youtu.be/...` |
+| `dl [link]` | Download link, or bare `dl` downloads the copied link/text | `dl` after copying, or `dl https://youtu.be/...` |
 | `map <location>` | Search Google Maps | `map tokyo station` |
 | `timer <duration>` | Countdown timer (`h`, `m`, `s`) | `timer 25m` |
 | `<scheme>://...` | Execute a custom deep link URI | `obsidian://open?vault=work` |
@@ -75,7 +75,7 @@ The in-app manual (`help`) is generated from the same command registry the parse
 
 - Notes and reminders were removed. Existing notes are **not deleted**: the database migration preserves them, and Settings shows an "Export legacy notes" entry (share or save as text) whenever preserved notes exist.
 - Preset themes were removed. If you used one, you land on OLED black; custom theme colors are preserved and editable in the visual picker.
-- TUI mode, the download dialog, the AI provider picker and the `log` command were removed. `dl <link>` and `ai <prompt>` (ChatGPT) still work.
+- TUI mode, the AI provider picker and the `log` command were removed. `dl` (clipboard or explicit link) and `ai <prompt>` (ChatGPT) still work.
 - Usage ranking, command history, hidden apps and settings carry over.
 
 ## Building from Source
